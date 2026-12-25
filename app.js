@@ -510,6 +510,20 @@
      otherwise "3840x2566" comes out reversed. */
   function ltr(x) { return '\u2066' + x + '\u2069'; }
 
+  /* A phone photo holds tens of megabytes as a bitmap. Only the photo on screen
+     keeps one; the others are decoded again from their file when needed. */
+  function releaseBmp(it) {
+    if (!it || !it.bmp) return;
+    try { if (it.bmp.close) it.bmp.close(); } catch (e) {}
+    it.bmp = null;
+  }
+  function keepOnly(i) {
+    items.forEach(function (o, k) { if (k !== i) releaseBmp(o); });
+  }
+  function ensureBmp(it) {
+    if (it.bmp) return Promise.resolve(it.bmp);
+    return loadBitmap(it.file).then(function (bmp) { it.bmp = bmp; return bmp; });
+  }
   function loadBitmap(blob) {
     if (window.createImageBitmap) {
       return createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () {
@@ -530,8 +544,13 @@
         return loadBitmap(b).then(function (bmp) {
           var w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
           if (!w || !h) throw new Error('empty');
+          var th = document.createElement('canvas');
+          th.width = 48; th.height = 48; th.className = 'th';
+          var side = Math.min(w, h);
+          th.getContext('2d').drawImage(bmp, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 48, 48);
           items.push({ id: 'i' + Date.now() + Math.random().toString(36).slice(2, 6),
-                       bmp: bmp, w: w, h: h, name: b.name || 'photo.jpg', type: b.type || 'image/jpeg',
+                       bmp: bmp, file: b, thumb: th, w: w, h: h,
+                       name: b.name || 'photo.jpg', type: b.type || 'image/jpeg',
                        size: b.size || 0, status: 'pending', blob: null, outW: 0, outH: 0 });
         }).catch(function () {
           var nm = (b && b.name || '').toLowerCase();
@@ -565,7 +584,8 @@
     var b = $('#cvBefore');
     b.width = it.w; b.height = it.h;
     var bx = b.getContext('2d'); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high';
-    bx.drawImage(it.bmp, 0, 0, it.w, it.h);
+    keepOnly(i);
+    ensureBmp(it).then(function (bmp) { bx.drawImage(bmp, 0, 0, it.w, it.h); }).catch(function () {});
     var a = $('#cvAfter');
     if (it.blob) {
       createImageBitmap(it.blob).then(function (bm) {
@@ -647,9 +667,10 @@
         it.k4 = plan.k4; it.already = plan.already;
         renderBatch(); updateOutInfo();
         setTimeout(function () {
+          ensureBmp(it).then(function (bmp) {
           var t0 = performance.now(), canvas = null;
-          try { if (HAS_GL) canvas = GL.run(it.bmp, it.w, it.h, plan.w, plan.h); } catch (e) { canvas = null; }
-          if (!canvas) { try { canvas = upscale2D(it.bmp, it.w, it.h, plan.w, plan.h); } catch (e2) { canvas = null; } }
+          try { if (HAS_GL) canvas = GL.run(bmp, it.w, it.h, plan.w, plan.h); } catch (e) { canvas = null; }
+          if (!canvas) { try { canvas = upscale2D(bmp, it.w, it.h, plan.w, plan.h); } catch (e2) { canvas = null; } }
           if (!canvas) { retry(); return; }
           it.outW = plan.w; it.outH = plan.h;
           toBlob(canvas, mimeFor(it), S.quality / 100).then(function (blob) {
@@ -660,10 +681,12 @@
               a.getContext('2d').drawImage(canvas, 0, 0);
               layoutStage();
             }
+            if (items[cur] !== it) releaseBmp(it);
             renderBatch(); updateMeta(); updateOutInfo();
             $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
             res();
           });
+          }).catch(function () { retry(); });
         }, 30);
       }
       go();
@@ -769,11 +792,7 @@
     list.textContent = '';
     items.forEach(function (it, i) {
       var li = el('li'); if (i === cur) li.className = 'cur';
-      var c = document.createElement('canvas'); c.className = 'th'; c.width = 48; c.height = 48;
-      var ctx = c.getContext('2d');
-      var side = Math.min(it.w, it.h), sx = (it.w - side) / 2, sy = (it.h - side) / 2;
-      ctx.drawImage(it.bmp, sx, sy, side, side, 0, 0, 48, 48);
-      li.appendChild(c);
+      li.appendChild(it.thumb);
       var mid = el('div');
       mid.appendChild(el('div', 'nm', it.name));
       var st = el('div', 'st ' + (it.status === 'done' ? 'done' : it.status === 'failed' ? 'fail' : ''));
@@ -951,6 +970,7 @@
   window.__w = function () {
     var it = items[cur] || {};
     return { gl: HAS_GL, maxMp: MAX_MP, scale: S.scale, mode: S.mode, zoom: S.zoom, n: items.length, cur: cur,
+             bmpCount: items.filter(function (o) { return !!o.bmp; }).length,
              w: it.w, h: it.h, outW: it.outW, outH: it.outH, status: it.status,
              bytes: it.blob ? it.blob.size : 0, ms: Math.round(it.time || 0), lang: LANG,
              clip: document.getElementById('cvAfter').style.clipPath };
