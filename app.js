@@ -147,7 +147,7 @@
             bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit' };
   var LANG = 'en';
   var COARSE = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-  var MAX_MP = COARSE ? 12 : 24;
+  var MAX_MP = COARSE ? 20 : 24;
   var items = [], cur = -1, busy = false;
   var canCopy = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
   var canShareFiles = (function () {
@@ -359,19 +359,25 @@
         draw(p2);
         /* Read the frame back and flip it: a canvas that is not on screen cannot be
            copied reliably with drawImage, and readPixels is exact in every browser. */
-        var raw = new Uint8Array(ow * oh * 4);
-        gl.readPixels(0, 0, ow, oh, gl.RGBA, gl.UNSIGNED_BYTE, raw);
-        var rowLen = ow * 4, tmpRow = new Uint8Array(rowLen);
-        for (var y = 0; y < (oh >> 1); y++) {
-          var top = y * rowLen, bot = (oh - 1 - y) * rowLen;
-          tmpRow.set(raw.subarray(top, top + rowLen));
-          raw.set(raw.subarray(bot, bot + rowLen), top);
-          raw.set(tmpRow, bot);
-        }
         var flat = document.createElement('canvas');
         flat.width = ow; flat.height = oh;
         var fctx = flat.getContext('2d');
-        fctx.putImageData(new ImageData(new Uint8ClampedArray(raw.buffer, 0, ow * oh * 4), ow, oh), 0, 0);
+        /* Read the frame back in horizontal bands: one band of RGBA is a few megabytes,
+           so a 4K photo no longer needs a single 60 MB buffer that a phone may refuse. */
+        var band = Math.max(1, Math.min(oh, Math.floor(3.2e6 / ow)));
+        var raw = new Uint8Array(ow * band * 4);
+        var rowLen = ow * 4, tmpRow = new Uint8Array(rowLen);
+        for (var y0 = 0; y0 < oh; y0 += band) {
+          var hh = Math.min(band, oh - y0);
+          gl.readPixels(0, y0, ow, hh, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+          for (var y = 0; y < (hh >> 1); y++) {
+            var top = y * rowLen, bot = (hh - 1 - y) * rowLen;
+            tmpRow.set(raw.subarray(top, top + rowLen));
+            raw.set(raw.subarray(bot, bot + rowLen), top);
+            raw.set(tmpRow, bot);
+          }
+          fctx.putImageData(new ImageData(new Uint8ClampedArray(raw.buffer, 0, ow * hh * 4), ow, hh), 0, oh - y0 - hh);
+        }
         return flat;
       }
     };
@@ -478,10 +484,11 @@
     }
     return S.scale;
   }
-  function planOut(it) {
+  function planOut(it, fallback) {
     var maxDim = HAS_GL ? Math.min(GL.maxTex(), GL.maxView()) : 8192;
     var mp = (it.w * it.h) / 1e6;
-    var want = wantScale(it);
+    var fb = fallback || 1;
+    var want = wantScale(it) * fb;
     var byArea = mp > 0 ? Math.sqrt(MAX_MP / mp) : 4;
     var byDim = Math.min(maxDim / it.w, maxDim / it.h);
     var lim = Math.max(1, Math.min(byArea, byDim));
@@ -489,12 +496,12 @@
     var capped = eff < want - 1e-6;
     if (capped) eff = Math.max(1, Math.floor(eff * 20) / 20);
     var w = Math.round(it.w * eff), h = Math.round(it.h * eff);
-    if (S.target === '4k' && !capped && eff > 1) {
+    if (S.target === '4k' && !capped && eff > 1 && fb === 1) {
       if (it.w >= it.h) { w = K4; h = Math.round(it.h * K4 / it.w); }
       else { h = K4; w = Math.round(it.w * K4 / it.h); }
       eff = w / it.w;
     }
-    return { scale: eff, capped: capped, want: want, w: w, h: h,
+    return { scale: eff, capped: capped || fb < 1, want: want, w: w, h: h,
              k4: S.target === '4k', already: S.target === '4k' && want <= 1 };
   }
   function scaleSel() { return S.target === '4k' ? '4k' : String(S.scale); }
@@ -622,29 +629,44 @@
   }
 
   /* ---------------- processing ---------------- */
+  var FALLBACKS = [1, 0.85, 0.72, 0.6];   /* if the device cannot hold the wanted size */
   function processItem(it) {
     return new Promise(function (res) {
-      var plan = planOut(it);
-      it.status = 'working'; it.effScale = plan.scale; it.capped = plan.capped; it.k4 = plan.k4; it.already = plan.already;
-      renderBatch(); updateOutInfo();
-      setTimeout(function () {
-        var t0 = performance.now(), canvas = null;
-        try { if (HAS_GL) canvas = GL.run(it.bmp, it.w, it.h, plan.w, plan.h); } catch (e) { canvas = null; }
-        if (!canvas) canvas = upscale2D(it.bmp, it.w, it.h, plan.w, plan.h);
-        it.outW = plan.w; it.outH = plan.h;
-        toBlob(canvas, mimeFor(it), S.quality / 100).then(function (blob) {
-          it.blob = blob; it.time = performance.now() - t0; it.status = blob ? 'done' : 'failed';
-          if (!blob) toast(t('tFailSave'));
-          if (items[cur] === it) {
-            var a = $('#cvAfter'); a.width = it.outW; a.height = it.outH;
-            a.getContext('2d').drawImage(canvas, 0, 0);
-            layoutStage();
-          }
-          renderBatch(); updateMeta(); updateOutInfo();
-          $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
-          res();
-        });
-      }, 30);
+      var step = 0, plan = planOut(it, 1);
+      function retry() {
+        step++;
+        if (step >= FALLBACKS.length) {
+          it.status = 'failed'; it.blob = null;
+          renderBatch(); updateOutInfo(); toast(t('tFailSave')); res(); return;
+        }
+        go();
+      }
+      function go() {
+        plan = planOut(it, FALLBACKS[step]);
+        it.status = 'working'; it.effScale = plan.scale; it.capped = plan.capped;
+        it.k4 = plan.k4; it.already = plan.already;
+        renderBatch(); updateOutInfo();
+        setTimeout(function () {
+          var t0 = performance.now(), canvas = null;
+          try { if (HAS_GL) canvas = GL.run(it.bmp, it.w, it.h, plan.w, plan.h); } catch (e) { canvas = null; }
+          if (!canvas) { try { canvas = upscale2D(it.bmp, it.w, it.h, plan.w, plan.h); } catch (e2) { canvas = null; } }
+          if (!canvas) { retry(); return; }
+          it.outW = plan.w; it.outH = plan.h;
+          toBlob(canvas, mimeFor(it), S.quality / 100).then(function (blob) {
+            if (!blob) { retry(); return; }
+            it.blob = blob; it.time = performance.now() - t0; it.status = 'done';
+            if (items[cur] === it) {
+              var a = $('#cvAfter'); a.width = it.outW; a.height = it.outH;
+              a.getContext('2d').drawImage(canvas, 0, 0);
+              layoutStage();
+            }
+            renderBatch(); updateMeta(); updateOutInfo();
+            $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
+            res();
+          });
+        }, 30);
+      }
+      go();
     });
   }
 
@@ -917,7 +939,6 @@
     loadLS();
     HAS_GL = GL.maxTex() > 0;
     if (!HAS_GL) MAX_MP = 6;
-    if (COARSE && MAX_MP > 12) MAX_MP = 12;
     bind(); applyLang(); syncOutputs();
     $('#zoomFit').setAttribute('aria-pressed', 'true');
     $('#zoom100').setAttribute('aria-pressed', 'false');
