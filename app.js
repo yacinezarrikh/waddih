@@ -45,6 +45,9 @@
       tCopied: 'Copied. Paste it into the chat or app you want.',
       tShareFail: 'Sharing is not available here, so the photo was downloaded instead.',
       tHeic: 'This browser cannot open HEIC photos. On Android, export the photo as JPG first; HEIC opens in Safari on iPhone.',
+      k4: '4K',
+      hintBig: 'That is a ×{f} enlargement. You get the size you asked for, but no new detail: a small photo stays soft, only bigger and cleaner.',
+      tAlready4k: 'This photo is already 4K or wider, so it keeps its own size.',
       tFailSave: 'This device could not save the enlarged photo. Try 2× or a smaller photo.'
     },
     fr: {
@@ -87,6 +90,9 @@
       tCopied: 'Copié. Collez-le dans la conversation ou l’application voulue.',
       tShareFail: 'Le partage n’est pas disponible ici, la photo a été téléchargée à la place.',
       tHeic: 'Ce navigateur ne peut pas ouvrir les photos HEIC. Sous Android, exportez d’abord la photo en JPG ; le HEIC s’ouvre dans Safari sur iPhone.',
+      k4: '4K',
+      hintBig: 'C’est un agrandissement ×{f}. Vous obtenez la taille demandée, mais aucun détail nouveau : une petite photo reste douce, seulement plus grande et plus propre.',
+      tAlready4k: 'Cette photo fait déjà 4K ou plus : elle garde sa propre taille.',
       tFailSave: 'Cet appareil n’a pas pu enregistrer la photo agrandie. Essayez 2× ou une photo plus petite.'
     },
     ar: {
@@ -129,12 +135,15 @@
       tCopied: 'تنسخ. لصقو فالمحادثة ولا التطبيق لي بغيت.',
       tShareFail: 'المشاركة ما متوفرةش هنا، داكشي علاش الصورة تحمّلت عندك.',
       tHeic: 'هاد المتصفح ما كيقدرش يفتح صور HEIC. فـ Android صدّر الصورة JPG قبل؛ HEIC كيتفتح فـ Safari فـ iPhone.',
+      k4: '4K',
+      hintBig: 'هاد التكبير ×{f}. الحجم لي طلبتي كيوصّل، و لكن ما كاينش تفصيل جديد: صورة صغيرة كتبقى ناعمة، غير كبيرة و نقيّة أكثر.',
+      tAlready4k: 'هاد الصورة راه فيها 4K ولا أكثر، كتبقى بحجمها.',
       tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.'
     }
   };
 
   /* ---------------- state ---------------- */
-  var S = { scale: 2, mode: 'faithful', denoise: 10, sharpen: 55, faceOn: true, faceAmt: 30,
+  var S = { target: '4k', scale: 2, mode: 'faithful', denoise: 10, sharpen: 55, faceOn: true, faceAmt: 30,
             bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit' };
   var LANG = 'en';
   var COARSE = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
@@ -435,7 +444,7 @@
   function outName(it) {
     var mime = (it.blob && it.blob.type) || 'image/png';
     var sc = Math.round((it.effScale || S.scale) * 100) / 100;
-    return baseName(it.name) + '-x' + sc + '.' + extFor(mime);
+    return baseName(it.name) + (it.k4 ? '-4k' : '-x' + sc) + '.' + extFor(mime);
   }
   function shareResult(it) {
     var blob = it.blob; if (!blob) return;
@@ -461,17 +470,35 @@
     b.textContent = canShareFiles ? t('share') : t('copy');
   }
 
-  function planOut(it) {
-    var maxTex = HAS_GL ? Math.min(GL.maxTex(), GL.maxView()) : 8192;
-    var mp = (it.w * it.h) / 1e6;
-    var byArea = mp > 0 ? Math.sqrt(MAX_MP / mp) : 4;
-    var byDim = Math.min(maxTex / it.w, maxTex / it.h);
-    var lim = Math.max(1, Math.min(byArea, byDim));
-    var eff = Math.min(S.scale, lim);
-    eff = Math.floor(eff * 20) / 20;            /* steps of 0.05 */
-    if (eff < 1) eff = 1;
-    return { scale: eff, capped: eff < S.scale - 1e-6, w: Math.round(it.w * eff), h: Math.round(it.h * eff) };
+  var K4 = 3840;
+  function wantScale(it) {
+    if (S.target === '4k') {
+      var long = Math.max(it.w, it.h);
+      return long >= K4 ? 1 : K4 / long;
+    }
+    return S.scale;
   }
+  function planOut(it) {
+    var maxDim = HAS_GL ? Math.min(GL.maxTex(), GL.maxView()) : 8192;
+    var mp = (it.w * it.h) / 1e6;
+    var want = wantScale(it);
+    var byArea = mp > 0 ? Math.sqrt(MAX_MP / mp) : 4;
+    var byDim = Math.min(maxDim / it.w, maxDim / it.h);
+    var lim = Math.max(1, Math.min(byArea, byDim));
+    var eff = Math.min(want, lim);
+    var capped = eff < want - 1e-6;
+    if (capped) eff = Math.max(1, Math.floor(eff * 20) / 20);
+    var w = Math.round(it.w * eff), h = Math.round(it.h * eff);
+    if (S.target === '4k' && !capped && eff > 1) {
+      if (it.w >= it.h) { w = K4; h = Math.round(it.h * K4 / it.w); }
+      else { h = K4; w = Math.round(it.w * K4 / it.h); }
+      eff = w / it.w;
+    }
+    return { scale: eff, capped: capped, want: want, w: w, h: h,
+             k4: S.target === '4k', already: S.target === '4k' && want <= 1 };
+  }
+  function scaleSel() { return S.target === '4k' ? '4k' : String(S.scale); }
+  function fmtFactor(f) { return String(Math.round(f * 100) / 100); }
 
   function loadBitmap(blob) {
     if (window.createImageBitmap) {
@@ -585,7 +612,8 @@
       m.appendChild(pair);
     }
     add('metaIn', num(it.w) + '×' + num(it.h) + ' · ' + (it.w * it.h / 1e6).toFixed(1) + ' MP');
-    add('metaOut', num(it.outW || Math.round(it.w * S.scale)) + '×' + num(it.outH || Math.round(it.h * S.scale)) + ' · ' + ((it.outW || it.w * S.scale) * (it.outH || it.h * S.scale) / 1e6).toFixed(1) + ' MP');
+    var pl = it.outW ? { w: it.outW, h: it.outH } : planOut(it);
+    add('metaOut', num(pl.w) + '×' + num(pl.h) + ' · ' + (pl.w * pl.h / 1e6).toFixed(1) + ' MP');
     if (it.blob) add('metaFile', fmtBytes(it.blob.size));
     if (it.time) add('metaTime', (it.time / 1000).toFixed(it.time < 10000 ? 1 : 0) + ' s');
   }
@@ -594,7 +622,7 @@
   function processItem(it) {
     return new Promise(function (res) {
       var plan = planOut(it);
-      it.status = 'working'; it.effScale = plan.scale; it.capped = plan.capped;
+      it.status = 'working'; it.effScale = plan.scale; it.capped = plan.capped; it.k4 = plan.k4; it.already = plan.already;
       renderBatch(); updateOutInfo();
       setTimeout(function () {
         var t0 = performance.now(), canvas = null;
@@ -632,14 +660,17 @@
 
   function updateOutInfo() {
     var it = items[cur], e = $('#outInfo'); if (!it || !e) return;
-    if (it.blob) {
-      e.textContent = t('outReady', { w: num(it.outW), h: num(it.outH), size: fmtBytes(it.blob.size) })
-        + (it.capped ? ' ' + t('outCap', { scale: String(it.effScale), max: String(MAX_MP) }) : '');
-    } else {
-      var p = planOut(it);
-      e.textContent = num(p.w) + '×' + num(p.h) + ' · ' + (p.w * p.h / 1e6).toFixed(1) + ' MP'
-        + (p.capped ? ' — ' + t('outCap', { scale: String(p.scale), max: String(MAX_MP) }) : '');
-    }
+    var p = it.blob
+      ? { w: it.outW, h: it.outH, scale: it.effScale || S.scale, capped: it.capped, k4: it.k4, already: it.already }
+      : planOut(it);
+    var txt = it.blob
+      ? t('outReady', { w: num(p.w), h: num(p.h), size: fmtBytes(it.blob.size) })
+      : num(p.w) + '×' + num(p.h) + ' · ' + (p.w * p.h / 1e6).toFixed(1) + ' MP';
+    if (!p.already) txt += ' · ×' + fmtFactor(p.scale);
+    if (p.capped) txt += ' — ' + t('outCap', { scale: fmtFactor(p.scale), max: String(MAX_MP) });
+    else if (p.already) txt += ' — ' + t('tAlready4k');
+    else if (p.scale > 4.2) txt += ' — ' + t('hintBig', { f: fmtFactor(p.scale) });
+    e.textContent = txt;
   }
 
   /* ---------------- downloads ---------------- */
@@ -761,7 +792,7 @@
     $$('[data-t]').forEach(function (e) { e.textContent = t(e.dataset.t); });
     $$('[data-t-aria]').forEach(function (e) { e.setAttribute('aria-label', t(e.dataset.tAria)); });
     $$('.langs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); });
-    pressed('#segMode', S.mode); pressed('#segScale', S.scale);
+    pressed('#segMode', S.mode); pressed('#segScale', scaleSel());
     updateModeHint(); buildLimits(); updateMeta(); updateOutInfo(); renderBatch(); syncShare();
   }
   function fmtPct(v) { return Math.round(v) + '%'; }
@@ -820,7 +851,9 @@
     };
     $('#segScale').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      S.scale = Number(b.dataset.v); pressed('#segScale', S.scale);
+      if (b.dataset.v === '4k') S.target = '4k';
+      else { S.target = 'scale'; S.scale = Number(b.dataset.v); }
+      pressed('#segScale', scaleSel());
       items.forEach(function (i) { i.blob = null; i.outW = 0; i.outH = 0; i.status = 'pending'; });
       if (items[cur]) selectItem(cur);
       changed(); renderBatch();
