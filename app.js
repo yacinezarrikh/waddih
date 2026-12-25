@@ -156,7 +156,9 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function fmtBytes(n) { if (!n && n !== 0) return '—'; if (n < 1024) return n + ' B'; if (n < 1048576) return (n / 1024).toFixed(0) + ' KB'; return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }
-  function num(n) { return n.toLocaleString(LANG === 'ar' ? 'ar-MA' : LANG === 'fr' ? 'fr-FR' : 'en-US'); }
+  /* Pixel counts never take a thousands separator: "1.760" reads as one point seven in
+     Arabic and French, and a photo size must never be ambiguous. */
+  function num(n) { return Number(n).toLocaleString(LANG === 'ar' ? 'ar-MA' : LANG === 'fr' ? 'fr-FR' : 'en-US', { useGrouping: false }); }
   var toastT = 0;
   function toast(msg) {
     var e = $('#toast'); e.textContent = msg; e.classList.add('on');
