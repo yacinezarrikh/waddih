@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Waddih — وضّح · enlarge photos without inventing detail</title>
+<meta name="description" content="Free photo enlarger that runs on your own device. 2x and 4x, no upload, no account, no watermark, no credits. Faithful by default.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f6f4f0; --card:#fff; --ink:#161a19; --ink2:#5b6563; --line:#e3ded6;
+  --accent:#0f766e; --accent-ink:#fff; --accent-soft:#e3f1ee; --warn:#b45309;
+  --r:16px; --shadow:0 1px 2px rgba(20,25,24,.05),0 8px 24px rgba(20,25,24,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic","Noto Naskh Arabic",sans-serif;
+  -webkit-text-size-adjust:100%;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));
+}
+img,canvas{max-width:100%;display:block}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.bar{
+  position:sticky;top:0;z-index:20;background:rgba(246,244,240,.92);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.01em;font-size:18px}
+.brand img{width:26px;height:26px}
+.langs{display:flex;gap:4px;background:#eae6df;border-radius:999px;padding:3px}
+.langs button{
+  border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;color:var(--ink2)
+}
+.langs button[aria-pressed="true"]{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hero{padding:26px 0 8px}
+h1{font-size:clamp(24px,6.4vw,34px);line-height:1.18;margin:0 0 10px;letter-spacing:-.02em}
+.hero p{margin:0;color:var(--ink2);font-size:16.5px}
+.badges{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 0;margin:0}
+.badges li{
+  font-size:13px;font-weight:600;color:#0b5c55;background:var(--accent-soft);
+  border-radius:999px;padding:5px 11px
+}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin:16px 0}
+.card h2{font-size:15px;margin:0 0 12px;letter-spacing:.01em;text-transform:uppercase;color:var(--ink2)}
+.drop{display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
+.drop.drag{border-color:var(--accent);background:var(--accent-soft);border-radius:12px;outline:2px dashed var(--accent);outline-offset:-8px}
+.btn{
+  border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 16px;font-weight:650;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
+  transition:transform .06s ease,background .15s ease;
+}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.big{padding:15px 18px;font-size:17px}
+.hint{color:var(--ink2);font-size:13.5px;margin:0}
+/* compare */
+.cmp{margin:0 0 6px}
+.cmp-stage{position:relative;overflow:hidden;border-radius:12px;background:#0d1110;touch-action:pan-y;user-select:none}
+.cmp-stage canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+#cvAfter{clip-path:inset(0 0 0 50%)}
+.cmp-line{
+  position:absolute;top:0;bottom:0;width:2px;left:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);
+  pointer-events:none;transform:translateX(-1px)
+}
+.cmp-line::after{
+  content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;
+  background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.3)
+}
+.cmp-line::before{
+  content:"";position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
+  border:2px solid #0d1110;opacity:.55
+}
+#cmpRange{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;
+  -webkit-appearance:none;appearance:none;background:transparent
+}
+#cmpRange::-webkit-slider-thumb{-webkit-appearance:none;width:56px;height:100%}
+.cmp-labels{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-top:6px;font-weight:600}
+[dir=rtl] .cmp-stage,[dir=rtl] .cmp-labels{direction:ltr}
+.meta b{unicode-bidi:isolate}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin:10px 0 0}
+.meta b{color:var(--ink);font-weight:650}
+.zoomrow{display:flex;gap:8px;margin-top:12px}
+.zoomrow .btn{flex:1;min-height:40px;padding:8px 10px;font-size:14px}
+.zoomrow .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+/* controls */
+.grid{display:grid;gap:14px;margin-top:6px}
+.field{display:grid;gap:7px}
+.field>.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600}
+.field>.lbl output{font-variant-numeric:tabular-nums;color:var(--ink2);font-weight:600;font-size:13px}
+.seg{display:grid;grid-auto-flow:column;gap:6px;background:#f0ede7;border-radius:12px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:10px 8px;font-weight:650;font-size:15px;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0
+}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#e3ded6}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#e3ded6}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid var(--line);
+  box-shadow:0 1px 4px rgba(0,0,0,.22);margin-top:-10px
+}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.22)}
+select{
+  border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;width:100%
+}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0}
+.switch .lbl{margin:0}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
+.actions{display:grid;gap:10px;margin-top:16px}
+.outinfo{font-size:13px;color:var(--ink2);margin:10px 0 0;min-height:18px}
+.note{font-size:13.5px;color:var(--ink2);background:#faf8f4;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:12px 0 0}
+.note b{color:var(--ink)}
+/* batch */
+.batchhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.batchhead h2{margin:0}
+.batchhead .btns{display:flex;gap:8px}
+.batchhead .btn{min-height:38px;padding:8px 12px;font-size:14px}
+#batchList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#batchList li{
+  display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;
+  border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff
+}
+#batchList li.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+#batchList .th{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#eee}
+#batchList .nm{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#batchList .st{font-size:12.5px;color:var(--ink2)}
+#batchList .st.done{color:var(--accent);font-weight:600}
+#batchList .st.fail{color:#b91c1c}
+#batchList .mini{display:flex;gap:6px}
+#batchList .mini button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;font-size:13px;font-weight:600;min-height:38px}
+details.card summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"＋";float:right;color:var(--ink2);font-weight:400}
+details.card[open] summary::after{content:"－"}
+.limits{margin:12px 0 0;padding:0 0 0 18px;font-size:14px;color:var(--ink2)}
+[dir=rtl] .limits{padding:0 18px 0 0}
+.limits li{margin:0 0 8px}
+footer{color:var(--ink2);font-size:13px;text-align:center;padding:22px 0 8px}
+.toast{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);
+  background:#161a19;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.22s ease;z-index:50;max-width:calc(100% - 32px);text-align:center
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none !important}
+@media(min-width:620px){
+  .actions{grid-template-columns:1fr 1fr}
+  .grid{grid-template-columns:1fr 1fr;gap:14px 18px}
+  .grid .full{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <div class="brand"><img src="icon.svg" alt=""><span data-t="brand">Waddih</span></div>
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" data-lang="ar" lang="ar">ع</button>
+    <button type="button" data-lang="fr" lang="fr">FR</button>
+    <button type="button" data-lang="en" lang="en">EN</button>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <section class="hero">
+    <h1 data-t="h1">Enlarge a photo without inventing what was never there</h1>
+    <p data-t="sub">2× or 4×, on your own phone or laptop. Nothing is uploaded, nothing is charged, nothing is watermarked.</p>
+    <ul class="badges">
+      <li data-t="b1">No upload</li><li data-t="b2">No account</li><li data-t="b3">No watermark</li><li data-t="b4">No credits</li><li data-t="b5">Works offline</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <button class="btn primary big" id="btnPick" type="button" data-t="pick">Choose photos</button>
+      <button class="btn ghost" id="btnDemo" type="button" data-t="demo">Try the example photo</button>
+      <p class="hint" data-t="dropHint">JPG, PNG, WebP or HEIC. Or drop the files here.</p>
+    </div>
+  </section>
+
+  <section class="card" id="editCard" hidden>
+    <div class="cmp">
+      <div class="cmp-stage" id="stage">
+        <canvas id="cvBefore"></canvas>
+        <canvas id="cvAfter"></canvas>
+        <div class="cmp-line" id="cmpLine"></div>
+        <input type="range" id="cmpRange" min="0" max="100" value="50" step="1" data-t-aria="compare" aria-label="Before and after">
+      </div>
+      <div class="cmp-labels"><span data-t="before">Before</span><span data-t="after">After</span></div>
+    </div>
+    <div class="meta" id="meta"></div>
+    <div class="zoomrow">
+      <button class="btn" id="zoomFit" type="button" data-t="fit">Fit to screen</button>
+      <button class="btn" id="zoom100" type="button" data-t="actual">Real pixels</button>
+    </div>
+
+    <div class="grid">
+      <div class="field full">
+        <div class="lbl"><span data-t="mode">Mode</span></div>
+        <div class="seg" id="segMode" role="group">
+          <button type="button" data-v="faithful" data-t="faithful">Faithful</button>
+          <button type="button" data-v="creative" data-t="creative">Creative</button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+      </div>
+
+      <div class="field">
+        <div class="lbl"><span data-t="scale">Enlarge</span></div>
+        <div class="seg" id="segScale" role="group">
+          <button type="button" data-v="2">2×</button>
+          <button type="button" data-v="4">4×</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="lbl"><span data-t="format">Format</span></div>
+        <select id="fmt">
+          <option value="auto" data-t="fmtAuto">Keep the original format</option>
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WebP</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="lbl"><span data-t="denoise">Denoise</span><output id="oDenoise">15%</output></div>
+        <input type="range" id="sDenoise" min="0" max="100" step="1">
+      </div>
+
+      <div class="field">
+        <div class="lbl"><span data-t="sharpen">Sharpen</span><output id="oSharpen">55%</output></div>
+        <input type="range" id="sSharpen" min="0" max="100" step="1">
+      </div>
+
+      <div class="field full">
+        <div class="switch">
+          <div class="lbl"><span data-t="faceSafe">Face-safe smoothing</span></div>
+          <input type="checkbox" id="faceOn" checked>
+        </div>
+        <input type="range" id="sFace" min="0" max="100" step="1">
+      </div>
+
+      <div class="field">
+        <div class="lbl"><span data-t="brightness">Brightness</span><output id="oBright">0</output></div>
+        <input type="range" id="sBright" min="-50" max="50" step="1">
+      </div>
+
+      <div class="field">
+        <div class="lbl"><span data-t="contrast">Contrast</span><output id="oContrast">0</output></div>
+        <input type="range" id="sContrast" min="-50" max="50" step="1">
+      </div>
+
+      <div class="field full">
+        <div class="lbl"><span data-t="quality">File quality</span><output id="oQuality">90%</output></div>
+        <input type="range" id="sQuality" min="40" max="100" step="1">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="btnProcess" type="button" data-t="process">Enlarge this photo</button>
+      <button class="btn" id="btnDownload" type="button" disabled data-t="download">Download</button>
+    </div>
+    <p class="outinfo" id="outInfo"></p>
+    <p class="note" id="exifNote" data-t="exifNote"></p>
+  </section>
+
+  <section class="card" id="batchCard" hidden>
+    <div class="batchhead">
+      <h2 data-t="batchTitle">Your photos</h2>
+      <div class="btns">
+        <button class="btn" id="btnAll" type="button" data-t="processAll">Enlarge all</button>
+        <button class="btn" id="btnZip" type="button" data-t="downloadAll">Download all</button>
+      </div>
+    </div>
+    <ul id="batchList"></ul>
+  </section>
+
+  <details class="card">
+    <summary data-t="limitsTitle">What this app can and cannot do</summary>
+    <ul class="limits" id="limitsList"></ul>
+  </details>
+
+  <footer>
+    <p data-t="footer">Runs on your device. Made to be free for good.</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
