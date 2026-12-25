@@ -33,7 +33,7 @@
       metaIn: 'Source', metaOut: 'Output', metaFile: 'File', metaTime: 'Took',
       stPending: 'Waiting', stWorking: 'Working…',
       outInfoStale: 'Settings changed. Press “Enlarge this photo” to apply them.', stDone: 'Done', stFail: 'Failed',
-      outReady: 'Ready: {w}×{h}, {size}.',
+      outReady: 'Ready: {dims}, {size}.',
       outCap: 'Capped at {scale}× to stay inside this device’s {max} MP limit.',
       outWorking: 'Working on it…',
       tDone: 'Done.', tNoItems: 'Choose a photo first.', tZip: 'Zipped {n} photos.',
@@ -78,7 +78,7 @@
       metaIn: 'Source', metaOut: 'Résultat', metaFile: 'Fichier', metaTime: 'Durée',
       stPending: 'En attente', stWorking: 'En cours…',
       outInfoStale: 'Réglages modifiés. Appuyez sur « Agrandir cette photo » pour les appliquer.', stDone: 'Terminé', stFail: 'Échec',
-      outReady: 'Prêt : {w}×{h}, {size}.',
+      outReady: 'Prêt : {dims}, {size}.',
       outCap: 'Plafonné à {scale}× pour rester sous la limite de {max} MP de cet appareil.',
       outWorking: 'Traitement en cours…',
       tDone: 'Terminé.', tNoItems: 'Choisissez d’abord une photo.', tZip: '{n} photos dans le zip.',
@@ -123,7 +123,7 @@
       metaIn: 'الأصل', metaOut: 'النتيجة', metaFile: 'الملف', metaTime: 'الوقت',
       stPending: 'كيتسنا', stWorking: 'كيخدم…',
       outInfoStale: 'الضبط تبدّل. ضغط على «كبّر هاد الصورة» باش يتطبّق.', stDone: 'سالا', stFail: 'ما نجحش',
-      outReady: 'واجد: {w}×{h}، {size}.',
+      outReady: 'واجد: {dims}، {size}.',
       outCap: 'تحدّد فـ {scale}× باش يبقى داخل حد {max} ميغابيكسل ديال هاد الجهاز.',
       outWorking: 'كيخدم عليه…',
       tDone: 'سالا.', tNoItems: 'ختار صورة قبل.', tZip: '{n} صور فملف zip.',
@@ -499,6 +499,9 @@
   }
   function scaleSel() { return S.target === '4k' ? '4k' : String(S.scale); }
   function fmtFactor(f) { return String(Math.round(f * 100) / 100); }
+  /* Keep a number and its unit one left-to-right run inside an Arabic sentence,
+     otherwise "3840x2566" comes out reversed. */
+  function ltr(x) { return '\u2066' + x + '\u2069'; }
 
   function loadBitmap(blob) {
     if (window.createImageBitmap) {
@@ -664,12 +667,12 @@
       ? { w: it.outW, h: it.outH, scale: it.effScale || S.scale, capped: it.capped, k4: it.k4, already: it.already }
       : planOut(it);
     var txt = it.blob
-      ? t('outReady', { w: num(p.w), h: num(p.h), size: fmtBytes(it.blob.size) })
-      : num(p.w) + '×' + num(p.h) + ' · ' + (p.w * p.h / 1e6).toFixed(1) + ' MP';
-    if (!p.already) txt += ' · ×' + fmtFactor(p.scale);
-    if (p.capped) txt += ' — ' + t('outCap', { scale: fmtFactor(p.scale), max: String(MAX_MP) });
+      ? t('outReady', { dims: ltr(num(p.w) + '×' + num(p.h)), size: ltr(fmtBytes(it.blob.size)) })
+      : ltr(num(p.w) + '×' + num(p.h)) + ' · ' + ltr((p.w * p.h / 1e6).toFixed(1) + ' MP');
+    if (!p.already) txt += ' · ' + ltr('×' + fmtFactor(p.scale));
+    if (p.capped) txt += ' — ' + t('outCap', { scale: ltr(fmtFactor(p.scale)), max: String(MAX_MP) });
     else if (p.already) txt += ' — ' + t('tAlready4k');
-    else if (p.scale > 4.2) txt += ' — ' + t('hintBig', { f: fmtFactor(p.scale) });
+    else if (p.scale > 4.2) txt += ' — ' + t('hintBig', { f: ltr(fmtFactor(p.scale)) });
     e.textContent = txt;
   }
 
@@ -753,7 +756,7 @@
       mid.appendChild(el('div', 'nm', it.name));
       var st = el('div', 'st ' + (it.status === 'done' ? 'done' : it.status === 'failed' ? 'fail' : ''));
       st.textContent = it.status === 'done'
-        ? t('stDone') + ' · ' + num(it.outW) + '×' + num(it.outH) + ' · ' + fmtBytes(it.blob ? it.blob.size : 0)
+        ? t('stDone') + ' · ' + ltr(num(it.outW) + '×' + num(it.outH)) + ' · ' + ltr(fmtBytes(it.blob ? it.blob.size : 0))
         : it.status === 'working' ? t('stWorking') : t('stPending');
       mid.appendChild(st);
       li.appendChild(mid);
