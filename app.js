@@ -10,7 +10,7 @@
       sub: '2× or 4×, on your own phone or laptop. Nothing is uploaded, nothing is charged, nothing is watermarked.',
       b1: 'No upload', b2: 'No account', b3: 'No watermark', b4: 'No credits', b5: 'Works offline',
       pick: 'Choose photos', demo: 'Try the example photo',
-      dropHint: 'JPG, PNG, WebP or HEIC. Or drop the files here, or paste with Ctrl+V.',
+      dropHint: 'JPG, PNG or WebP. HEIC works on iPhone. If a file will not open, it is HEIC on Android: export it as JPG. You can also drop files here or paste with Ctrl+V.',
       before: 'Before', after: 'After', compare: 'Before and after comparison',
       fit: 'Fit to screen', actual: 'Real pixels',
       mode: 'Mode', faithful: 'Faithful', creative: 'Creative', scale: 'Enlarge',
@@ -40,14 +40,19 @@
       tBig: 'That photo is too large to open here.', tOne: 'Add at least two photos to use this.',
       tFailed: 'That file could not be opened.', tSaved: 'Saved to your downloads.',
       tCap: 'Capped at {scale}×: this device handles up to {max} MP.',
-      open: 'Open', remove: 'Remove'
+      open: 'Open', remove: 'Remove',
+      share: 'Share', copy: 'Copy image',
+      tCopied: 'Copied. Paste it into the chat or app you want.',
+      tShareFail: 'Sharing is not available here, so the photo was downloaded instead.',
+      tHeic: 'This browser cannot open HEIC photos. On Android, export the photo as JPG first; HEIC opens in Safari on iPhone.',
+      tFailSave: 'This device could not save the enlarged photo. Try 2× or a smaller photo.'
     },
     fr: {
       brand: 'Waddih', h1: 'Agrandissez une photo sans inventer ce qui n’a jamais existé',
       sub: '2× ou 4×, sur votre téléphone ou votre ordinateur. Rien n’est envoyé, rien n’est facturé, aucun filigrane.',
       b1: 'Sans envoi', b2: 'Sans compte', b3: 'Sans filigrane', b4: 'Sans crédits', b5: 'Hors ligne',
       pick: 'Choisir des photos', demo: 'Essayer la photo d’exemple',
-      dropHint: 'JPG, PNG, WebP ou HEIC. Ou déposez les fichiers ici, ou collez avec Ctrl+V.',
+      dropHint: 'JPG, PNG ou WebP. Le HEIC marche sur iPhone. Si un fichier ne s’ouvre pas, c’est du HEIC sous Android : exportez-le en JPG. Vous pouvez aussi déposer les fichiers ici ou coller avec Ctrl+V.',
       before: 'Avant', after: 'Après', compare: 'Comparaison avant / après',
       fit: 'Ajuster à l’écran', actual: 'Pixels réels',
       mode: 'Mode', faithful: 'Fidèle', creative: 'Créatif', scale: 'Agrandir',
@@ -77,14 +82,19 @@
       tBig: 'Cette photo est trop grande pour être ouverte ici.', tOne: 'Ajoutez au moins deux photos pour utiliser ceci.',
       tFailed: 'Ce fichier n’a pas pu être ouvert.', tSaved: 'Enregistré dans vos téléchargements.',
       tCap: 'Plafonné à {scale}× : cet appareil gère jusqu’à {max} MP.',
-      open: 'Ouvrir', remove: 'Retirer'
+      open: 'Ouvrir', remove: 'Retirer',
+      share: 'Partager', copy: 'Copier l’image',
+      tCopied: 'Copié. Collez-le dans la conversation ou l’application voulue.',
+      tShareFail: 'Le partage n’est pas disponible ici, la photo a été téléchargée à la place.',
+      tHeic: 'Ce navigateur ne peut pas ouvrir les photos HEIC. Sous Android, exportez d’abord la photo en JPG ; le HEIC s’ouvre dans Safari sur iPhone.',
+      tFailSave: 'Cet appareil n’a pas pu enregistrer la photo agrandie. Essayez 2× ou une photo plus petite.'
     },
     ar: {
       brand: 'وضّح', h1: 'كبّر صورتك بلا ما يخترع ليها تفاصيل ما كانتش',
       sub: '×2 ولا ×4، فالتلفون ولا فالحاسوب ديالك. ما كاين لا رفع، لا حساب، لا علامة مائية، لا كريدي.',
       b1: 'بلا رفع', b2: 'بلا حساب', b3: 'بلا علامة مائية', b4: 'بلا كريدي', b5: 'كيخدم بلا أنترنت',
       pick: 'ختار الصور', demo: 'جرّب الصورة النموذج',
-      dropHint: 'JPG ولا PNG ولا WebP ولا HEIC. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.',
+      dropHint: 'JPG ولا PNG ولا WebP. HEIC كيخدم فـ iPhone. إذا ملف ما تفتحش، راه HEIC فـ Android: صدّرو JPG. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.',
       before: 'قبل', after: 'بعد', compare: 'مقارنة قبل وبعد',
       fit: 'على قد الشاشة', actual: 'البكسل الحقيقي',
       mode: 'الوضع', faithful: 'أمين', creative: 'إبداعي', scale: 'التكبير',
@@ -114,17 +124,29 @@
       tBig: 'هاد الصورة كبيرة بزاف باش تتفتح هنا.', tOne: 'زيد على الأقل جوج صور باش تستعمل هادشي.',
       tFailed: 'ما قدرناش نفتحو هاد الملف.', tSaved: 'تحفظ فالتنزيلات ديالك.',
       tCap: 'تحدّد فـ {scale}×: هاد الجهاز كيحمّل حتى {max} ميغابيكسل.',
-      open: 'فتح', remove: 'حيّد'
+      open: 'فتح', remove: 'حيّد',
+      share: 'شارك', copy: 'نسخ الصورة',
+      tCopied: 'تنسخ. لصقو فالمحادثة ولا التطبيق لي بغيت.',
+      tShareFail: 'المشاركة ما متوفرةش هنا، داكشي علاش الصورة تحمّلت عندك.',
+      tHeic: 'هاد المتصفح ما كيقدرش يفتح صور HEIC. فـ Android صدّر الصورة JPG قبل؛ HEIC كيتفتح فـ Safari فـ iPhone.',
+      tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.'
     }
   };
 
   /* ---------------- state ---------------- */
-  var S = { scale: 2, mode: 'faithful', denoise: 15, sharpen: 55, faceOn: true, faceAmt: 45,
+  var S = { scale: 2, mode: 'faithful', denoise: 10, sharpen: 55, faceOn: true, faceAmt: 30,
             bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit' };
   var LANG = 'en';
   var COARSE = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
   var MAX_MP = COARSE ? 12 : 24;
   var items = [], cur = -1, busy = false;
+  var canCopy = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+  var canShareFiles = (function () {
+    try {
+      return !!(navigator.canShare && navigator.share &&
+        navigator.canShare({ files: [new File([new Uint8Array([1])], 'a.png', { type: 'image/png' })] }));
+    } catch (e) { return false; }
+  })();
 
   function t(k, vars) {
     var s = (STR[LANG] && STR[LANG][k]) || STR.en[k] || k;
@@ -210,7 +232,7 @@
       '    for (int i = -2; i <= 3; i++) {',
       '      vec2 off = vec2(float(i), float(j));',
       '      float w = lz(src.x - (base.x + off.x)) * lz(src.y - (base.y + off.y));',
-      '      vec2 tc = (base + off + 0.5) / uSrcSize;',
+      '      vec2 tc = (base + off) / uSrcSize;',
       '      acc += texture(uTex, tc).rgb * w; ws += w;',
       '    }',
       '  }',
@@ -220,7 +242,8 @@
       '  float m = max(max(abs(d.r), abs(d.g)), abs(d.b));',
       '  if (m > 1e-5) d *= min(1.0, 0.15 / m);',
       '  float sh = uSharpen * (uCreative > 0.5 ? 1.8 : 1.0);',
-      '  c += d * sh;',
+      '  float dy = dot(d, vec3(0.2126, 0.7152, 0.0722));',
+      '  c += vec3(dy * sh);',
       '  if (uCreative > 0.5) {',
       '    vec2 ot = 1.0 / uOutSize;',
       '    vec3 wide = (texture(uTex, vUv + vec2(ot.x*4.0, 0.0)).rgb + texture(uTex, vUv - vec2(ot.x*4.0, 0.0)).rgb',
@@ -264,13 +287,14 @@
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       ok = true; return true;
     }
-    function bindTex(tex, src) {
+    function bindTex(tex, src, w, h) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     }
     function draw(p) {
       gl.useProgram(p);
@@ -282,15 +306,20 @@
     }
     return {
       maxTex: function () { if (!init()) return 0; return gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096; },
+      maxView: function () {
+        if (!init()) return 4096;
+        var v = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+        return (v && v[0] ? Math.min(v[0], v[1]) : 4096);
+      },
       run: function (bmp, sw, shh, ow, oh) {
         if (!init()) return null;
         var maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
         if (sw > maxTex || shh > maxTex || ow > maxTex || oh > maxTex) return null;
         bindTex(texSrc, bmp);
-        var srcTex = texSrc, needPre = (S.denoise > 0.5) || (S.faceOn && S.faceAmt > 0);
+        var srcTex = texSrc, sW = sw, sH = shh;
+        var needPre = (S.denoise > 0.5) || (S.faceOn && S.faceAmt > 0);
         if (needPre) {
-          bindTex(texTmp, null);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sw, shh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          bindTex(texTmp, null, sw, shh);
           gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texTmp, 0);
           gl.viewport(0, 0, sw, shh);
@@ -310,7 +339,7 @@
         gl.useProgram(p2);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex);
         gl.uniform1i(p2.u.uTex, 0);
-        gl.uniform2f(p2.u.uSrcSize, sw, shh);
+        gl.uniform2f(p2.u.uSrcSize, sW, sH);
         gl.uniform2f(p2.u.uOutSize, ow, oh);
         gl.uniform1f(p2.u.uSharpen, S.sharpen / 100);
         gl.uniform1f(p2.u.uBright, 1 + S.bright / 100);
@@ -401,9 +430,37 @@
   }
   function extFor(mime) { return mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png'; }
   function baseName(n) { return (n || 'photo').replace(/\.[^.]+$/, '').slice(0, 60) || 'photo'; }
+  function outName(it) {
+    var mime = (it.blob && it.blob.type) || 'image/png';
+    var sc = Math.round((it.effScale || S.scale) * 100) / 100;
+    return baseName(it.name) + '-x' + sc + '.' + extFor(mime);
+  }
+  function shareResult(it) {
+    var blob = it.blob; if (!blob) return;
+    var mime = blob.type || 'image/png', name = outName(it);
+    var file;
+    try { file = new File([blob], name, { type: mime }); } catch (e) { file = null; }
+    if (file && canShareFiles) {
+      navigator.share({ files: [file], title: t('brand') }).catch(function () {});
+      return;
+    }
+    if (canCopy && window.ClipboardItem) {
+      navigator.clipboard.write([new ClipboardItem({ [mime]: blob })]).then(function () {
+        toast(t('tCopied'));
+      }, function () { download(blob, name); toast(t('tShareFail')); });
+      return;
+    }
+    download(blob, name);
+    toast(t('tShareFail'));
+  }
+  function syncShare() {
+    var b = $('#btnShare'); if (!b) return;
+    b.hidden = !(canShareFiles || canCopy);
+    b.textContent = canShareFiles ? t('share') : t('copy');
+  }
 
   function planOut(it) {
-    var maxTex = HAS_GL ? GL.maxTex() : 8192;
+    var maxTex = HAS_GL ? Math.min(GL.maxTex(), GL.maxView()) : 8192;
     var mp = (it.w * it.h) / 1e6;
     var byArea = mp > 0 ? Math.sqrt(MAX_MP / mp) : 4;
     var byDim = Math.min(maxTex / it.w, maxTex / it.h);
@@ -437,7 +494,11 @@
           items.push({ id: 'i' + Date.now() + Math.random().toString(36).slice(2, 6),
                        bmp: bmp, w: w, h: h, name: b.name || 'photo.jpg', type: b.type || 'image/jpeg',
                        size: b.size || 0, status: 'pending', blob: null, outW: 0, outH: 0 });
-        }).catch(function () { toast(t('tFailed')); });
+        }).catch(function () {
+          var nm = (b && b.name || '').toLowerCase();
+          var heic = /\.(heic|heif)$/.test(nm) || /hei[cf]/.test((b && b.type) || '');
+          toast(heic ? t('tHeic') : t('tFailed'));
+        });
       });
     });
     return chain.then(function () {
@@ -539,7 +600,8 @@
         if (!canvas) canvas = upscale2D(it.bmp, it.w, it.h, plan.w, plan.h);
         it.outW = plan.w; it.outH = plan.h;
         toBlob(canvas, mimeFor(it), S.quality / 100).then(function (blob) {
-          it.blob = blob; it.time = performance.now() - t0; it.status = 'done';
+          it.blob = blob; it.time = performance.now() - t0; it.status = blob ? 'done' : 'failed';
+          if (!blob) toast(t('tFailSave'));
           if (items[cur] === it) {
             var a = $('#cvAfter'); a.width = it.outW; a.height = it.outH;
             a.getContext('2d').drawImage(canvas, 0, 0);
@@ -626,8 +688,13 @@
     var seen = {}, ents = [], chain = Promise.resolve();
     done.forEach(function (it) {
       var mime = it.blob.type || 'image/png';
-      var nm = baseName(it.name) + '-x' + (it.effScale || S.scale).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '.' + extFor(mime);
-      if (seen[nm]) { seen[nm]++; nm = baseName(it.name) + '-' + seen[nm] + '.' + extFor(mime); } else seen[nm] = 1;
+      var ext = extFor(mime), nm = outName(it);
+      if (seen[nm]) {
+        var stem = nm.slice(0, -(ext.length + 1)), k = seen[nm] + 1;
+        while (seen[stem + '-' + k + '.' + ext]) k++;
+        seen[nm]++; nm = stem + '-' + k + '.' + ext;
+      }
+      seen[nm] = seen[nm] || 1;
       chain = chain.then(function () {
         return it.blob.arrayBuffer().then(function (ab) { ents.push({ name: nm, data: new Uint8Array(ab) }); });
       });
@@ -665,7 +732,7 @@
         var bDl = el('button', null, '↓');
         bDl.onclick = function () {
           var mime = it.blob.type || 'image/png';
-          download(it.blob, baseName(it.name) + '-x' + (it.effScale || S.scale).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '.' + extFor(mime));
+          download(it.blob, outName(it));
         };
         mini.appendChild(bDl);
       }
@@ -693,7 +760,7 @@
     $$('[data-t-aria]').forEach(function (e) { e.setAttribute('aria-label', t(e.dataset.tAria)); });
     $$('.langs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); });
     pressed('#segMode', S.mode); pressed('#segScale', S.scale);
-    updateModeHint(); buildLimits(); updateMeta(); updateOutInfo(); renderBatch();
+    updateModeHint(); buildLimits(); updateMeta(); updateOutInfo(); renderBatch(); syncShare();
   }
   function fmtPct(v) { return Math.round(v) + '%'; }
   function syncOutputs() {
@@ -772,14 +839,19 @@
     $('#fmt').value = S.fmt;
     $('#fmt').onchange = function (e) { S.fmt = e.target.value; changed(); };
     $('#btnProcess').onclick = function () {
+      if (busy) return;
       if (!items[cur]) { toast(t('tNoItems')); return; }
-      var b = this; b.disabled = true;
-      processItem(items[cur]).then(function () { b.disabled = false; });
+      var b = this; b.disabled = true; busy = true;
+      processItem(items[cur]).then(function () { b.disabled = false; busy = false; });
+    };
+    $('#btnShare').onclick = function () {
+      var it = items[cur];
+      if (!it || !it.blob) { toast(t('tNoItems')); return; }
+      shareResult(it);
     };
     $('#btnDownload').onclick = function () {
       var it = items[cur]; if (!it || !it.blob) return;
-      var mime = it.blob.type || 'image/png';
-      download(it.blob, baseName(it.name) + '-x' + (it.effScale || S.scale).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '.' + extFor(mime));
+      download(it.blob, outName(it));
       toast(t('tSaved'));
     };
     $('#btnAll').onclick = processAll;
@@ -811,6 +883,7 @@
     bind(); applyLang(); syncOutputs();
     $('#zoomFit').setAttribute('aria-pressed', 'true');
     $('#zoom100').setAttribute('aria-pressed', 'false');
+    syncShare();
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     }
