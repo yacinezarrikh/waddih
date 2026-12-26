@@ -49,7 +49,9 @@
       k4: '4K',
       hintBig: 'That is a ×{f} enlargement. You get the size you asked for, but no new detail: a small photo stays soft, only bigger and cleaner.',
       tAlready4k: 'This photo is already 4K or wider, so it keeps its own size.',
-      tFailSave: 'This device could not save the enlarged photo. Try 2× or a smaller photo.'
+      tFailSave: 'This device could not save the enlarged photo. Try 2× or a smaller photo.',
+      tDemoFail: 'The example photo could not be loaded. Check your connection and try again.',
+      langLabel: 'Language'
     },
     fr: {
       brand: 'Waddih', h1: 'Agrandissez une photo sans inventer ce qui n’a jamais existé',
@@ -95,7 +97,9 @@
       k4: '4K',
       hintBig: 'C’est un agrandissement ×{f}. Vous obtenez la taille demandée, mais aucun détail nouveau : une petite photo reste douce, seulement plus grande et plus propre.',
       tAlready4k: 'Cette photo fait déjà 4K ou plus : elle garde sa propre taille.',
-      tFailSave: 'Cet appareil n’a pas pu enregistrer la photo agrandie. Essayez 2× ou une photo plus petite.'
+      tFailSave: 'Cet appareil n’a pas pu enregistrer la photo agrandie. Essayez 2× ou une photo plus petite.',
+      tDemoFail: 'La photo d’exemple n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
+      langLabel: 'Langue'
     },
     ar: {
       brand: 'وضّح', h1: 'كبّر صورتك بلا ما يخترع ليها تفاصيل ما كانتش',
@@ -141,7 +145,9 @@
       k4: '4K',
       hintBig: 'هاد التكبير ×{f}. الحجم لي طلبتي كيوصّل، و لكن ما كاينش تفصيل جديد: صورة صغيرة كتبقى ناعمة، غير كبيرة و نقيّة أكثر.',
       tAlready4k: 'هاد الصورة راه فيها 4K ولا أكثر، كتبقى بحجمها.',
-      tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.'
+      tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.',
+      tDemoFail: 'ما قدرناش نحمّلو الصورة النموذج. تحقّق من الأنترنت و عاود جرّب.',
+      langLabel: 'اللغة'
     }
   };
 
@@ -170,7 +176,7 @@
   function fmtBytes(n) { if (!n && n !== 0) return '—'; if (n < 1024) return n + ' B'; if (n < 1048576) return (n / 1024).toFixed(0) + ' KB'; return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }
   /* Pixel counts never take a thousands separator: "1.760" reads as one point seven in
      Arabic and French, and a photo size must never be ambiguous. */
-  function num(n) { return Number(n).toLocaleString(LANG === 'ar' ? 'ar-MA' : LANG === 'fr' ? 'fr-FR' : 'en-US', { useGrouping: false }); }
+  function num(n) { return Number(n).toLocaleString(LANG === 'ar' ? 'ar-MA-u-nu-latn' : LANG === 'fr' ? 'fr-FR' : 'en-US', { useGrouping: false }); }
   var toastT = 0;
   function toast(msg) {
     var e = $('#toast'); e.textContent = msg; e.classList.add('on');
@@ -188,10 +194,12 @@
       }
       var l = localStorage.getItem('waddih.lang'); if (l && STR[l]) LANG = l;
     } catch (e) {}
-    if (!localStorage.getItem('waddih.lang')) {
-      var n = (navigator.language || 'en').slice(0, 2).toLowerCase();
-      if (n === 'ar') LANG = 'ar'; else if (n === 'fr') LANG = 'fr';
-    }
+    try {
+      if (!localStorage.getItem('waddih.lang')) {
+        var n = (navigator.language || 'en').slice(0, 2).toLowerCase();
+        if (n === 'ar') LANG = 'ar'; else if (n === 'fr') LANG = 'fr';
+      }
+    } catch (e3) {}
   }
 
   /* ---------------- WebGL pipeline ---------------- */
@@ -488,7 +496,8 @@
   }
   function syncShare() {
     var b = $('#btnShare'); if (!b) return;
-    b.hidden = !(canShareFiles || canCopy);
+    var it = items[cur];
+    b.hidden = !(canShareFiles || canCopy) || !(it && it.blob);
     b.textContent = canShareFiles ? t('share') : t('copy');
   }
 
@@ -540,16 +549,23 @@
     if (it.bmp) return Promise.resolve(it.bmp);
     return loadBitmap(it.file).then(function (bmp) { it.bmp = bmp; return bmp; });
   }
+  /* Some images that the <img> tag decodes fine are refused by createImageBitmap
+     (a 1×1 PNG is the common one), so the last resort is a real <img> decode. */
+  function decodeViaImg(blob) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(u); res(img); };
+      img.onerror = function () { URL.revokeObjectURL(u); rej(new Error('decode')); };
+      img.src = u;
+    });
+  }
   function loadBitmap(blob) {
     if (window.createImageBitmap) {
-      return createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () {
-        return createImageBitmap(blob);
-      });
+      return createImageBitmap(blob, { imageOrientation: 'from-image' })
+        .catch(function () { return createImageBitmap(blob); })
+        .catch(function () { return decodeViaImg(blob); });
     }
-    return new Promise(function (res, rej) {
-      var img = new Image(); img.onload = function () { res(img); }; img.onerror = rej;
-      img.src = URL.createObjectURL(blob);
-    });
+    return decodeViaImg(blob);
   }
 
   function addBlobs(blobs) {
@@ -557,9 +573,11 @@
     var chain = Promise.resolve();
     blobs.forEach(function (b) {
       chain = chain.then(function () {
+        if (b && b.size > 45 * 1024 * 1024) { toast(t('tBig')); return Promise.resolve(); }
         return loadBitmap(b).then(function (bmp) {
           var w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
           if (!w || !h) throw new Error('empty');
+          if (w * h > 100e6) throw new Error('huge');
           var th = document.createElement('canvas');
           th.width = 48; th.height = 48; th.className = 'th';
           var side = Math.min(w, h);
@@ -574,10 +592,10 @@
                        bmp: bmp, file: b, thumb: th, hasAlpha: hasA, w: w, h: h,
                        name: b.name || 'photo.jpg', type: b.type || 'image/jpeg',
                        size: b.size || 0, status: 'pending', blob: null, outW: 0, outH: 0 });
-        }).catch(function () {
+        }).catch(function (err) {
           var nm = (b && b.name || '').toLowerCase();
           var heic = /\.(heic|heif)$/.test(nm) || /hei[cf]/.test((b && b.type) || '');
-          toast(heic ? t('tHeic') : t('tFailed'));
+          toast(heic ? t('tHeic') : (err && err.message === 'huge') ? t('tBig') : t('tFailed'));
         });
       });
     });
@@ -702,8 +720,34 @@
 
   /* ---------------- processing ---------------- */
   var FALLBACKS = [1, 0.85, 0.72, 0.6];   /* if the device cannot hold the wanted size */
+  var jobChain = Promise.resolve();
   function processItem(it) {
+    var p = jobChain.then(function () { return runItem(it); });
+    jobChain = p.then(function () {}, function () {});
+    return p;
+  }
+  /* Nothing to apply: an already-4K photo keeps its own file, byte for byte,
+     instead of a slow re-encode that would only lose quality. */
+  function nothingToApply(it) {
+    if (!/^image\/(jpeg|png|webp)$/.test(it.type || '')) return false;
+    if (S.fmt !== 'auto' && S.fmt !== it.type) return false;
+    return S.sharpen === 0 && S.denoise === 0 && !(S.faceOn && S.faceAmt > 0) &&
+           S.bright === 0 && S.contrast === 0 && S.mode !== 'creative';
+  }
+  function runItem(it) {
     return new Promise(function (res) {
+      var p0 = planOut(it, 1);
+      if (p0.already && nothingToApply(it)) {
+        it.status = 'done'; it.blob = it.file; it.outW = it.w; it.outH = it.h;
+        it.effScale = 1; it.capped = false; it.k4 = true; it.already = true; it.time = 0;
+        if (items[cur] === it) {
+          dropOutCanvas(it);
+          Promise.all([ensureBmp(it), ensureOutCanvas(it)]).then(function () { paintPreview(); }).catch(function () {});
+        }
+        renderBatch(); updateMeta(); updateOutInfo();
+        $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
+        res(); return;
+      }
       var step = 0, plan = planOut(it, 1);
       function retry() {
         step++;
@@ -775,9 +819,10 @@
       : ltr(num(p.w) + '×' + num(p.h)) + ' · ' + ltr((p.w * p.h / 1e6).toFixed(1) + ' MP');
     if (!p.already) txt += ' · ' + ltr('×' + fmtFactor(p.scale));
     if (p.capped) txt += ' — ' + t('outCap', { scale: ltr(fmtFactor(p.scale)), max: String(MAX_MP) });
-    else if (p.already) txt += ' — ' + t('tAlready4k');
+    else if (p.already) txt = txt.replace(/\.$/, '') + '. ' + t('tAlready4k');
     else if (p.scale > 4.2) txt += ' — ' + t('hintBig', { f: ltr(fmtFactor(p.scale)) });
     e.textContent = txt;
+    syncShare();
   }
 
   /* ---------------- downloads ---------------- */
@@ -910,13 +955,14 @@
     $('#oBright').textContent = (S.bright > 0 ? '+' : '') + Math.round(S.bright);
     $('#oContrast').textContent = (S.contrast > 0 ? '+' : '') + Math.round(S.contrast);
     $('#oQuality').textContent = fmtPct(S.quality);
+    var fs = $('#sFace'); if (fs) fs.disabled = !S.faceOn;
   }
 
   var autoT = 0;
   function changed() {
     saveLS(); syncOutputs(); updateOutInfo();
     var it = items[cur];
-    if (!it || !it.blob) return;
+    if (!it || !it.blob || busy) return;
     clearTimeout(autoT);
     var mp = (it.w * it.h) / 1e6;
     if (mp > 4) { $('#outInfo').textContent = t('outInfoStale'); return; }
@@ -947,11 +993,22 @@
       for (var i = 0; i < it.length; i++) if (it[i].type.indexOf('image/') === 0) { var f = it[i].getAsFile(); if (f) out.push(f); }
       if (out.length) { e.preventDefault(); addBlobs(out); }
     });
-    $('#btnDemo').onclick = function () {
-      if (!window.DEMO) return;
-      fetch(window.DEMO).then(function (r) { return r.blob(); }).then(function (b) {
-        return addBlobs([new File([b], 'example-marrakech.jpg', { type: 'image/jpeg' })]);
+    function loadDemo() {
+      if (window.DEMO) return Promise.resolve(window.DEMO);
+      return new Promise(function (res, rej) {
+        var sc = document.createElement('script');
+        sc.src = 'demo.js';
+        sc.onload = function () { window.DEMO ? res(window.DEMO) : rej(new Error('demo')); };
+        sc.onerror = function () { rej(new Error('demo')); };
+        document.head.appendChild(sc);
       });
+    }
+    $('#btnDemo').onclick = function () {
+      loadDemo()
+        .then(function (d) { return fetch(d); })
+        .then(function (r) { if (!r.ok) throw new Error('demo'); return r.blob(); })
+        .then(function (b) { return addBlobs([new File([b], 'example-marrakech.jpg', { type: 'image/jpeg' })]); })
+        .catch(function () { toast(t('tDemoFail')); });
     };
     $('#segMode').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
