@@ -1,12 +1,13 @@
-/* Waddih service worker: offline first load of the app, and never a stale copy.
-   Pages are fetched from the network when there is one; scripts and images answer
-   from the cache immediately and refresh in the background. */
-var C = 'waddih-v3';
-var FILES = ['./', './index.html', './app.js', './demo.js', './manifest.webmanifest', './icon.svg'];
+/* Waddih service worker.
+   Code (the page, the scripts, the manifest) is fetched from the network first, so a
+   deployed fix reaches a returning visitor on their next load; the cache answers only
+   when the network fails. Images answer from the cache at once and refresh behind. */
+var C = 'waddih-v4';
+var CORE = ['./', './index.html', './app.js', './demo.js', './manifest.webmanifest', './icon.svg', './og.jpg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
-    return Promise.all(FILES.map(function (f) {
+    return Promise.all(CORE.map(function (f) {
       return fetch(f, { cache: 'reload' }).then(function (r) {
         if (r && r.ok) return c.put(f, r);
       }).catch(function () {});
@@ -20,6 +21,31 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+function save(req, res) {
+  if (!res || !res.ok) return;
+  var cp = res.clone();
+  caches.open(C).then(function (c) { c.put(req, cp); }).catch(function () {});
+}
+
+/* network first, cache as the fallback: always the current code when online */
+function netFirst(req, fallback) {
+  return fetch(req).then(function (res) { save(req, res); return res; })
+    .catch(function () {
+      return caches.match(req).then(function (h) {
+        if (h) return h;
+        return fallback ? caches.match(fallback) : undefined;
+      });
+    });
+}
+
+/* cache first, network in the background: an image does not change under its URL */
+function cacheFirst(req) {
+  return caches.match(req).then(function (hit) {
+    var net = fetch(req).then(function (res) { save(req, res); return res; }).catch(function () { return hit; });
+    return hit || net;
+  });
+}
+
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
@@ -28,26 +54,12 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(function (res) {
-      if (res && res.ok) {
-        var cp = res.clone();
-        caches.open(C).then(function (c) { c.put('./index.html', cp); });
-      }
-      return res;
-    }).catch(function () {
-      return caches.match('./index.html').then(function (r) { return r || caches.match('./'); });
-    }));
+    e.respondWith(netFirst(req, './index.html'));
     return;
   }
-
-  e.respondWith(caches.match(req).then(function (hit) {
-    var net = fetch(req).then(function (res) {
-      if (res && res.ok) {
-        var cp = res.clone();
-        caches.open(C).then(function (c) { c.put(req, cp); });
-      }
-      return res;
-    }).catch(function () { return hit; });
-    return hit || net;
-  }));
+  if (/\.(js|css|webmanifest)$/.test(url.pathname) || url.pathname.slice(-1) === '/') {
+    e.respondWith(netFirst(req));
+    return;
+  }
+  e.respondWith(cacheFirst(req));
 });
