@@ -12,7 +12,8 @@
       pick: 'Choose photos', demo: 'Try the example photo',
       dropHint: 'JPG, PNG or WebP. HEIC works on iPhone. If a file will not open, it is HEIC on Android: export it as JPG. You can also drop files here or paste with Ctrl+V.',
       before: 'Before', after: 'After', compare: 'Before and after comparison',
-      fit: 'Fit to screen', actual: 'Real pixels',
+      fit: 'Fit to screen', actual: 'Real pixels', clarity: 'Clarity',
+      clarityHint: 'Clarity on: sharpness 30, no smoothing.',
       mode: 'Mode', faithful: 'Faithful', creative: 'Creative', scale: 'Enlarge',
       format: 'Format', fmtAuto: 'Keep the original format',
       denoise: 'Denoise', sharpen: 'Sharpen', faceSafe: 'Face-safe smoothing',
@@ -57,7 +58,8 @@
       pick: 'Choisir des photos', demo: 'Essayer la photo d’exemple',
       dropHint: 'JPG, PNG ou WebP. Le HEIC marche sur iPhone. Si un fichier ne s’ouvre pas, c’est du HEIC sous Android : exportez-le en JPG. Vous pouvez aussi déposer les fichiers ici ou coller avec Ctrl+V.',
       before: 'Avant', after: 'Après', compare: 'Comparaison avant / après',
-      fit: 'Ajuster à l’écran', actual: 'Pixels réels',
+      fit: 'Ajuster à l’écran', actual: 'Pixels réels', clarity: 'Netteté',
+      clarityHint: 'Netteté activée : netteté 30, aucun lissage.',
       mode: 'Mode', faithful: 'Fidèle', creative: 'Créatif', scale: 'Agrandir',
       format: 'Format', fmtAuto: 'Garder le format d’origine',
       denoise: 'Réduction du bruit', sharpen: 'Netteté', faceSafe: 'Lissage des visages',
@@ -102,7 +104,8 @@
       pick: 'ختار الصور', demo: 'جرّب الصورة النموذج',
       dropHint: 'JPG ولا PNG ولا WebP. HEIC كيخدم فـ iPhone. إذا ملف ما تفتحش، راه HEIC فـ Android: صدّرو JPG. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.',
       before: 'قبل', after: 'بعد', compare: 'مقارنة قبل وبعد',
-      fit: 'على قد الشاشة', actual: 'البكسل الحقيقي',
+      fit: 'على قد الشاشة', actual: 'البكسل الحقيقي', clarity: 'وضوح',
+      clarityHint: 'وضوح مفعّل: الحدّة 30، بلا تنعيم.',
       mode: 'الوضع', faithful: 'أمين', creative: 'إبداعي', scale: 'التكبير',
       format: 'الصيغة', fmtAuto: 'خلي الصيغة الأصلية',
       denoise: 'تنقية التشويش', sharpen: 'الحدّة', faceSafe: 'تنعيم آمن للوجوه',
@@ -896,7 +899,12 @@
     updateModeHint(); buildLimits(); updateMeta(); updateOutInfo(); renderBatch(); syncShare();
   }
   function fmtPct(v) { return Math.round(v) + '%'; }
+  function syncClarity() {
+    var b = $('#btnClarity'); if (!b) return;
+    b.setAttribute('aria-pressed', String(S.sharpen === 30 && S.denoise === 0 && !S.faceOn));
+  }
   function syncOutputs() {
+    syncClarity();
     $('#oDenoise').textContent = fmtPct(S.denoise);
     $('#oSharpen').textContent = fmtPct(S.sharpen);
     $('#oBright').textContent = (S.bright > 0 ? '+' : '') + Math.round(S.bright);
@@ -973,6 +981,11 @@
     $('#faceOn').onchange = function (e) { S.faceOn = e.target.checked; changed(); };
     $('#fmt').value = S.fmt;
     $('#fmt').onchange = function (e) { S.fmt = e.target.value; changed(); };
+    $('#btnClarity').onclick = function () {
+      S.sharpen = 30; S.denoise = 0; S.faceOn = false;
+      $('#sSharpen').value = 30; $('#sDenoise').value = 0; $('#faceOn').checked = false;
+      syncOutputs(); changed(); toast(t('clarityHint'));
+    };
     $('#btnProcess').onclick = function () {
       if (busy) return;
       if (!items[cur]) { toast(t('tNoItems')); return; }
