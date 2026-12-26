@@ -173,11 +173,16 @@
     var e = $('#toast'); e.textContent = msg; e.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 2600);
   }
-  function saveLS() { try { localStorage.setItem('waddih.s', JSON.stringify(S)); } catch (e) {} }
+  var SV = 2;   /* bump when the defaults change, so saved settings do not keep the old ones */
+  function saveLS() { try { var o = {}; Object.keys(S).forEach(function (k) { o[k] = S[k]; }); o.v = SV; localStorage.setItem('waddih.s', JSON.stringify(o)); } catch (e) {} }
   function loadLS() {
     try {
       var raw = localStorage.getItem('waddih.s');
-      if (raw) { var o = JSON.parse(raw); Object.keys(o).forEach(function (k) { if (k in S) S[k] = o[k]; }); }
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o.v === SV) Object.keys(o).forEach(function (k) { if (k in S) S[k] = o[k]; });
+        else { try { localStorage.removeItem('waddih.s'); } catch (e2) {} }
+      }
       var l = localStorage.getItem('waddih.lang'); if (l && STR[l]) LANG = l;
     } catch (e) {}
     if (!localStorage.getItem('waddih.lang')) {
