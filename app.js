@@ -247,7 +247,7 @@
 
     var FS2 = ['#version 300 es', 'precision highp float;', 'in vec2 vUv; out vec4 o;',
       'uniform sampler2D uTex; uniform vec2 uSrcSize; uniform vec2 uOutSize;',
-      'uniform float uSharpen, uBright, uContrast, uCreative;',
+      'uniform float uSharpen, uBright, uContrast, uCreative, uOne;',
       'float lz(float x){',
       '  float a = 3.0; x = abs(x);',
       '  if (x < 1e-4) return 1.0;',
@@ -276,6 +276,14 @@
       '  float sh = uSharpen * (uCreative > 0.5 ? 1.8 : 1.0);',
       '  float dy = dot(d, vec3(0.2126, 0.7152, 0.0722));',
       '  c += vec3(dy * sh);',
+      /* At scale 1 the resampling difference above is zero, so an unsharp mask in
+         output pixels carries the sharpening instead. It fades out as the enlargement grows. */
+      '  if (uOne > 0.001) {',
+      '    vec2 ot2 = 1.0 / uOutSize;',
+      '    vec3 b3 = (texture(uTex, vUv + vec2(ot2.x, 0.0)).rgb + texture(uTex, vUv - vec2(ot2.x, 0.0)).rgb',
+      '             + texture(uTex, vUv + vec2(0.0, ot2.y)).rgb + texture(uTex, vUv - vec2(0.0, ot2.y)).rgb) * 0.25;',
+      '    c += (c - b3) * (uSharpen * 1.6 * uOne);',
+      '  }',
       '  if (uCreative > 0.5) {',
       '    vec2 ot = 1.0 / uOutSize;',
       '    vec3 wide = (texture(uTex, vUv + vec2(ot.x*4.0, 0.0)).rgb + texture(uTex, vUv - vec2(ot.x*4.0, 0.0)).rgb',
@@ -314,7 +322,7 @@
       p1 = prog(FS1, VSF); p2 = prog(FS2, VSS);
       if (!p1 || !p2) return false;
       p1.u = uni(p1, ['uTex', 'uTexel', 'uDenoise', 'uFaceOn', 'uFaceAmt']);
-      p2.u = uni(p2, ['uTex', 'uSrcSize', 'uOutSize', 'uSharpen', 'uBright', 'uContrast', 'uCreative']);
+      p2.u = uni(p2, ['uTex', 'uSrcSize', 'uOutSize', 'uSharpen', 'uBright', 'uContrast', 'uCreative', 'uOne']);
       buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       texSrc = gl.createTexture(); texTmp = gl.createTexture(); fbo = gl.createFramebuffer();
@@ -380,6 +388,7 @@
         gl.uniform1f(p2.u.uBright, 1 + S.bright / 100);
         gl.uniform1f(p2.u.uContrast, 1 + S.contrast / 100);
         gl.uniform1f(p2.u.uCreative, S.mode === 'creative' ? 1 : 0);
+        gl.uniform1f(p2.u.uOne, clamp(1 - (ow / sW - 1), 0, 1));
         draw(p2);
         /* Read the frame back and flip it: a canvas that is not on screen cannot be
            copied reliably with drawImage, and readPixels is exact in every browser. */
