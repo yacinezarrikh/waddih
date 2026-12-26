@@ -206,23 +206,27 @@
       '  return (cr > 0.045 && cr < 0.235 && cb > -0.155 && cb < 0.03 && y > 0.13 && y < 0.97);',
       '}',
       'void main(){',
-      '  vec3 c = texture(uTex, vUv).rgb;',
+      '  vec4 t = texture(uTex, vUv);',
+      '  vec3 c = t.rgb;',
+      '  float a = t.a;',
       '  float amt = uDenoise;',
       '  if (uFaceOn > 0.5 && isSkin(c)) amt = max(amt, uFaceAmt);',
       '  if (amt > 0.004) {',
       '    float sig = mix(0.30, 0.055, clamp(amt, 0.0, 1.0));',
-      '    vec3 sum = vec3(0.0); float wsum = 0.0;',
+      '    vec3 sum = vec3(0.0); float asum = 0.0; float wsum = 0.0;',
       '    for (int j = -2; j <= 2; j++) {',
       '      for (int i = -2; i <= 2; i++) {',
-      '        vec3 s = texture(uTex, vUv + vec2(float(i), float(j)) * uTexel).rgb;',
-      '        float d = length(s - c);',
+      '        vec4 s = texture(uTex, vUv + vec2(float(i), float(j)) * uTexel);',
+      '        float d = length(s.rgb - c);',
       '        float w = exp(-(d*d) / (2.0*sig*sig)) * exp(-float(i*i + j*j) / 8.0);',
-      '        sum += s * w; wsum += w;',
+      '        sum += s.rgb * w; asum += s.a * w; wsum += w;',
       '      }',
       '    }',
-      '    c = mix(c, sum / wsum, clamp(amt, 0.0, 1.0) * 0.85);',
+      '    float m = clamp(amt, 0.0, 1.0) * 0.85;',
+      '    c = mix(c, sum / wsum, m);',
+      '    a = mix(a, asum / wsum, m);',
       '  }',
-      '  o = vec4(c, 1.0);',
+      '  o = vec4(c, a);',
       '}'].join('\n');
 
     var FS2 = ['#version 300 es', 'precision highp float;', 'in vec2 vUv; out vec4 o;',
@@ -238,13 +242,14 @@
       'void main(){',
       '  vec2 src = vUv * uSrcSize;',
       '  vec2 base = floor(src - 0.5) + 0.5;',
-      '  vec3 acc = vec3(0.0); float ws = 0.0;',
+      '  vec3 acc = vec3(0.0); float aacc = 0.0; float ws = 0.0;',
       '  for (int j = -2; j <= 3; j++) {',
       '    for (int i = -2; i <= 3; i++) {',
       '      vec2 off = vec2(float(i), float(j));',
       '      float w = lz(src.x - (base.x + off.x)) * lz(src.y - (base.y + off.y));',
       '      vec2 tc = (base + off) / uSrcSize;',
-      '      acc += texture(uTex, tc).rgb * w; ws += w;',
+      '      vec4 smp = texture(uTex, tc);',
+      '      acc += smp.rgb * w; aacc += smp.a * w; ws += w;',
       '    }',
       '  }',
       '  vec3 c = acc / ws;',
@@ -265,7 +270,10 @@
       '  }',
       '  c = (c - 0.5) * uContrast + 0.5;',
       '  c *= uBright;',
-      '  o = vec4(clamp(c, 0.0, 1.0), 1.0);',
+      '  float alpha = clamp(aacc / ws, 0.0, 1.0);',
+      /* the texture is filtered premultiplied, so divide back out to straight alpha */
+      '  if (alpha > 0.0001) c /= alpha;',
+      '  o = vec4(clamp(c, 0.0, 1.0), alpha);',
       '}'].join('\n');
 
     function sh(type, src) {
@@ -285,7 +293,7 @@
     function init() {
       if (ok) return true;
       cv = document.createElement('canvas');
-      gl = cv.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: false });
+      gl = cv.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: true });
       if (!gl) return false;
       p1 = prog(FS1, VSF); p2 = prog(FS2, VSS);
       if (!p1 || !p2) return false;
@@ -295,7 +303,7 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       texSrc = gl.createTexture(); texTmp = gl.createTexture(); fbo = gl.createFramebuffer();
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       ok = true; return true;
     }
     function bindTex(tex, src, w, h) {
@@ -419,7 +427,7 @@
             v = (v / 255 - 0.5) * co + 0.5; v = v * br * 255;
             o2[i + k] = v < 0 ? 0 : v > 255 ? 255 : v;
           }
-          o2[i + 3] = 255;
+          o2[i + 3] = d[i + 3];
         }
       }
       ctx.putImageData(new ImageData(o2, ow, oh), 0, 0);
@@ -548,8 +556,14 @@
           th.width = 48; th.height = 48; th.className = 'th';
           var side = Math.min(w, h);
           th.getContext('2d').drawImage(bmp, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 48, 48);
+          /* remember whether the photo has transparency: a JPEG export has to be
+             flattened onto white instead of the black a browser uses by default */
+          var av = document.createElement('canvas'); av.width = 64; av.height = 64;
+          var avx = av.getContext('2d'); avx.drawImage(bmp, 0, 0, 64, 64);
+          var ad = avx.getImageData(0, 0, 64, 64).data, hasA = false;
+          for (var k = 3; k < ad.length; k += 4) { if (ad[k] < 250) { hasA = true; break; } }
           items.push({ id: 'i' + Date.now() + Math.random().toString(36).slice(2, 6),
-                       bmp: bmp, file: b, thumb: th, w: w, h: h,
+                       bmp: bmp, file: b, thumb: th, hasAlpha: hasA, w: w, h: h,
                        name: b.name || 'photo.jpg', type: b.type || 'image/jpeg',
                        size: b.size || 0, status: 'pending', blob: null, outW: 0, outH: 0 });
         }).catch(function () {
@@ -673,7 +687,15 @@
           if (!canvas) { try { canvas = upscale2D(bmp, it.w, it.h, plan.w, plan.h); } catch (e2) { canvas = null; } }
           if (!canvas) { retry(); return; }
           it.outW = plan.w; it.outH = plan.h;
-          toBlob(canvas, mimeFor(it), S.quality / 100).then(function (blob) {
+          var outMime = mimeFor(it), enc = canvas;
+          if (outMime === 'image/jpeg' && it.hasAlpha) {
+            enc = document.createElement('canvas');
+            enc.width = canvas.width; enc.height = canvas.height;
+            var ec = enc.getContext('2d');
+            ec.fillStyle = '#fff'; ec.fillRect(0, 0, enc.width, enc.height);
+            ec.drawImage(canvas, 0, 0);
+          }
+          toBlob(enc, outMime, S.quality / 100).then(function (blob) {
             if (!blob) { retry(); return; }
             it.blob = blob; it.time = performance.now() - t0; it.status = 'done';
             if (items[cur] === it) {
