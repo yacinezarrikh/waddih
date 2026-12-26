@@ -22,7 +22,7 @@
       batchTitle: 'Your photos', processAll: 'Enlarge all', downloadAll: 'Download all',
       limitsTitle: 'What this app can and cannot do',
       footer: 'Runs on your device. Made to be free for good.',
-      modeHintFaithful: 'Faithful keeps every face, letter and logo exactly as the camera recorded it. Edges get clean, nothing gets redrawn.',
+      modeHintFaithful: 'Faithful enlarges exactly what the camera recorded: no redrawing, nothing invented. Sharpness starts at zero; raise it if you want harder edges.',
       modeHintCreative: 'Creative adds texture and micro-contrast. It looks richer, and it may differ from the original. Never use it on documents, text or ID photos.',
       l1: 'Faithful means faithful: it enlarges what the photo recorded and sharpens real edges. It does not invent faces, letters or logos, and it cannot bring back detail the camera never captured.',
       l2: 'A blurry face stays a soft face, only bigger and cleaner. A 4× enlargement of a tiny photo is not the same as a photo taken at that size.',
@@ -67,7 +67,7 @@
       batchTitle: 'Vos photos', processAll: 'Tout agrandir', downloadAll: 'Tout télécharger',
       limitsTitle: 'Ce que cette application peut faire, et ne peut pas faire',
       footer: 'Tourne sur votre appareil. Fait pour rester gratuit.',
-      modeHintFaithful: 'Fidèle garde chaque visage, chaque lettre et chaque logo exactement comme l’appareil les a captés. Les bords deviennent nets, rien n’est redessiné.',
+      modeHintFaithful: 'Fidèle agrandit exactement ce que l’appareil a capté : rien n’est redessiné, rien n’est inventé. La netteté part de zéro ; montez-la si vous voulez des bords plus durs.',
       modeHintCreative: 'Créatif ajoute de la texture et du micro-contraste. Le rendu est plus riche, et il peut s’écarter de l’original. À éviter sur les documents, le texte et les photos d’identité.',
       l1: 'Fidèle veut dire fidèle : l’appli agrandit ce que la photo a enregistré et affine les vrais contours. Elle n’invente ni visage, ni lettre, ni logo, et elle ne peut pas retrouver un détail que l’appareil n’a jamais capté.',
       l2: 'Un visage flou reste un visage doux, seulement plus grand et plus propre. Un agrandissement 4× d’une petite photo ne vaut pas une photo prise à cette taille.',
@@ -112,7 +112,7 @@
       batchTitle: 'الصور ديالك', processAll: 'كبّر كلشي', downloadAll: 'حمّل كلشي',
       limitsTitle: 'شنو كيقدر هاد التطبيق و شنو ما كيقدرش',
       footer: 'كيخدم فجهازك. مصنوع باش يبقى مجاني.',
-      modeHintFaithful: 'الوضع الأمين كيخلي كل وجه و كل حرف و كل شعار كيف ما سجّلهم التصوير. الحدود كتتنقى، و ما كاين حتى شي حاجة كتعاود ترسم.',
+      modeHintFaithful: 'الوضع الأمين كيكبّر بالضبط اللي سجّلو التصوير: ما كاين لا إعادة رسم لا اختراع. الحدّة كتبدا من الصفر؛ زيدها إلا بغيتي حدود أقوى.',
       modeHintCreative: 'الوضع الإبداعي كيزيد الملمس و التباين الدقيق. كيبان أغنى، و ممكن يختلف على الأصل. ما تستعملوش فوثائق ولا نص ولا صور الهوية.',
       l1: 'الأمانة كتعني الأمانة: التطبيق كيكبّر اللي سجّلته الصورة و كينقّي الحدود الحقيقية. ما كيخترعش وجوه ولا حروف ولا شعارات، و ما كيقدرش يرجع تفصيل ما سجّلوش التصوير.',
       l2: 'الوجه المشوّش كيبقى وجه ناعم، غير كبير و نقي أكثر. تكبير ×4 لصورة صغيرة ماشي بحال صورة مصوّرة بهاد الحجم.',
@@ -143,7 +143,7 @@
   };
 
   /* ---------------- state ---------------- */
-  var S = { target: '4k', scale: 2, mode: 'faithful', denoise: 10, sharpen: 55, faceOn: true, faceAmt: 30,
+  var S = { target: '4k', scale: 2, mode: 'faithful', denoise: 0, sharpen: 0, faceOn: false, faceAmt: 0,
             bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit' };
   var LANG = 'en';
   var COARSE = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
@@ -591,30 +591,59 @@
     });
   }
 
+  /* Draw both previews at the size they are shown, with a high-quality shrink.
+     A 4K canvas squeezed into a phone-width box by the browser alone loses the
+     fine detail, which made a correct result look softer than its own source. */
+  function paintPreview() {
+    var it = items[cur]; if (!it) return;
+    var stage = $('#stage');
+    var dispW = parseFloat(stage.style.width) || 320;
+    var dispH = parseFloat(stage.style.height) || 240;
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var fit = S.zoom === 'fit';
+    var a = $('#cvAfter');
+    var aw = fit ? Math.max(1, Math.round(dispW * dpr)) : Math.max(1, it.outW);
+    var ah = fit ? Math.max(1, Math.round(dispH * dpr)) : Math.max(1, it.outH);
+    if (a.width !== aw || a.height !== ah) { a.width = aw; a.height = ah; }
+    var ax = a.getContext('2d');
+    ax.clearRect(0, 0, aw, ah);
+    ax.imageSmoothingEnabled = true; ax.imageSmoothingQuality = 'high';
+    if (it.outCanvas) ax.drawImage(it.outCanvas, 0, 0, aw, ah);
+    var b = $('#cvBefore');
+    var bw = fit ? aw : Math.max(1, it.w);
+    var bh = fit ? ah : Math.max(1, it.h);
+    if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; }
+    var bx = b.getContext('2d');
+    bx.clearRect(0, 0, bw, bh);
+    bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high';
+    if (it.bmp) bx.drawImage(it.bmp, 0, 0, bw, bh);
+  }
+  function dropOutCanvas(it) { if (it && it.outCanvas) { it.outCanvas.width = 1; it.outCanvas.height = 1; it.outCanvas = null; } }
+  function ensureOutCanvas(it) {
+    if (it.outCanvas || !it.blob) return Promise.resolve(it.outCanvas);
+    return createImageBitmap(it.blob).then(function (bm) {
+      var c = document.createElement('canvas');
+      c.width = it.outW; c.height = it.outH;
+      c.getContext('2d').drawImage(bm, 0, 0, it.outW, it.outH);
+      it.outCanvas = c;
+      return c;
+    }).catch(function () { return null; });
+  }
   function selectItem(i) {
     if (i < 0 || i >= items.length) return;
     cur = i;
     var it = items[i];
-    var b = $('#cvBefore');
-    b.width = it.w; b.height = it.h;
-    var bx = b.getContext('2d'); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high';
+    items.forEach(function (o, k) { if (k !== i) dropOutCanvas(o); });
     keepOnly(i);
-    ensureBmp(it).then(function (bmp) { bx.drawImage(bmp, 0, 0, it.w, it.h); }).catch(function () {});
-    var a = $('#cvAfter');
-    if (it.blob) {
-      createImageBitmap(it.blob).then(function (bm) {
-        a.width = it.outW; a.height = it.outH;
-        a.getContext('2d').drawImage(bm, 0, 0, it.outW, it.outH);
-        layoutStage();
-      });
-    } else {
-      a.width = Math.max(1, Math.round(it.w * S.scale)); a.height = Math.max(1, Math.round(it.h * S.scale));
-      var ax = a.getContext('2d'); ax.clearRect(0, 0, a.width, a.height);
-      it.outW = a.width; it.outH = a.height;
+    if (!it.blob) {
+      it.outW = Math.max(1, Math.round(it.w * (S.target === '4k' ? wantScale(it) : S.scale)));
+      it.outH = Math.max(1, Math.round(it.h * (S.target === '4k' ? wantScale(it) : S.scale)));
+      dropOutCanvas(it);
     }
     layoutStage(); updateMeta(); renderBatch(); updateOutInfo();
     $('#btnDownload').disabled = !it.blob;
     $('#editCard').hidden = false;
+    Promise.all([ensureBmp(it), ensureOutCanvas(it)]).then(function () { paintPreview(); }).catch(function () {});
   }
 
   function layoutStage() {
@@ -643,6 +672,7 @@
       wrapEl.scrollLeft = rtl ? -cx : cx;
       wrapEl.scrollTop = Math.max(0, (wrapEl.scrollHeight - wrapEl.clientHeight) / 2);
     }
+    paintPreview();
   }
 
   function updateMeta() {
@@ -699,10 +729,9 @@
             if (!blob) { retry(); return; }
             it.blob = blob; it.time = performance.now() - t0; it.status = 'done';
             if (items[cur] === it) {
-              var a = $('#cvAfter'); a.width = it.outW; a.height = it.outH;
-              a.getContext('2d').drawImage(canvas, 0, 0);
+              it.outCanvas = canvas;
               layoutStage();
-            }
+            } else { it.outCanvas = null; }
             if (items[cur] !== it) releaseBmp(it);
             renderBatch(); updateMeta(); updateOutInfo();
             $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
