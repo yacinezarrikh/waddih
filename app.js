@@ -55,7 +55,7 @@
       outKept: 'Saved exactly as it is: {dims}, {size}. The photo is already 4K or wider, so nothing is re-encoded and nothing is lost.',
       tEmpty: 'This photo came back empty on this device, so it was not saved. Try 2× or a smaller photo.',
       outRefused: 'The full size could not be rendered on this device, so the photo was made at {scale}×.',
-      langLabel: 'Language',
+      langLabel: 'Language', preview: 'Preview',
       titleTag: 'Waddih — enlarge photos without inventing detail',
       metaDesc: 'Free photo enlarger that runs on your own device. 2x and 4x, no upload, no account, no watermark, no credits.'
     },
@@ -109,7 +109,7 @@
       outKept: 'Enregistrée telle quelle : {dims}, {size}. La photo fait déjà 4K ou plus : rien n’est réencodé, rien n’est perdu.',
       tEmpty: 'Le résultat est revenu vide sur cet appareil : il n’a pas été enregistré. Essayez 2× ou une photo plus petite.',
       outRefused: 'La taille complète n’a pas pu être rendue sur cet appareil : la photo a été faite en {scale}×.',
-      langLabel: 'Langue',
+      langLabel: 'Langue', preview: 'Aperçu',
       titleTag: 'Waddih — agrandir une photo sans rien inventer',
       metaDesc: 'Agrandissez vos photos sur votre appareil : ×2 ou ×4, sans envoi, sans compte, sans filigrane, sans crédits.'
     },
@@ -163,7 +163,7 @@
       outKept: 'تحفظات بحال هي: {dims}، {size}. الصورة راه فيها 4K ولا أكثر، داكشي علاش ما كاين لا إعادة ترميز لا خسارة.',
       tEmpty: 'النتيجة رجعات خاوية فهاد الجهاز، داكشي علاش ما تحفظاتش. جرّب ×2 ولا صورة صغيرة.',
       outRefused: 'الحجم الكامل ما قدرش يترندر فهاد الجهاز، داكشي علاش الصورة دارت فـ {scale}×.',
-      langLabel: 'اللغة',
+      langLabel: 'اللغة', preview: 'معاينة',
       titleTag: 'وضّح — كبّر صورتك بلا ما يخترع تفاصيل',
       metaDesc: 'كبّر صورتك فجهازك: ×2 ولا ×4، بلا رفع، بلا حساب، بلا علامة مائية، بلا كريدي.'
     }
@@ -171,7 +171,7 @@
 
   /* ---------------- state ---------------- */
   var S = { target: '4k', scale: 2, mode: 'faithful', denoise: 0, sharpen: 0, faceOn: false, faceAmt: 0,
-            bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit' };
+            bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit', zk: 1 };
   var LANG = 'ar';
   var NEEDPICK = false;
   var COARSE = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
@@ -704,20 +704,19 @@
     var dispW = parseFloat(stage.style.width) || 320;
     var dispH = parseFloat(stage.style.height) || 240;
     var dpr = Math.min(3, window.devicePixelRatio || 1);
-    var fit = S.zoom === 'fit';
     var a = $('#cvAfter');
-    var aw = fit ? Math.max(1, Math.round(dispW * dpr)) : Math.max(1, it.outW);
-    var ah = fit ? Math.max(1, Math.round(dispH * dpr)) : Math.max(1, it.outH);
+    var aw = Math.min(Math.max(1, Math.round(dispW * dpr)), Math.max(1, it.outW));
+    var ah = Math.min(Math.max(1, Math.round(dispH * dpr)), Math.max(1, it.outH));
     if (a.width !== aw || a.height !== ah) { a.width = aw; a.height = ah; }
     var ax = a.getContext('2d');
     ax.clearRect(0, 0, aw, ah);
     ax.imageSmoothingEnabled = true; ax.imageSmoothingQuality = 'high';
-    var afterSrc = (fit && it.previewBmp) ? it.previewBmp : it.outCanvas;
+    var afterSrc = (aw < it.outW && it.previewBmp) ? it.previewBmp : it.outCanvas;
     if (afterSrc) ax.drawImage(afterSrc, 0, 0, aw, ah);
     var b = $('#cvBefore');
     var bd = dimsOf(it);
-    var bw = fit ? aw : Math.max(1, bd.w);
-    var bh = fit ? ah : Math.max(1, bd.h);
+    var bw = Math.min(aw, Math.max(1, bd.w));
+    var bh = Math.min(ah, Math.max(1, bd.h));
     if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; }
     var bx = b.getContext('2d');
     bx.clearRect(0, 0, bw, bh);
@@ -791,46 +790,155 @@
     Promise.all([ensureBmp(it), big ? null : ensureOutCanvas(it), ensurePreview(it)]).then(function () { paintPreview(); }).catch(function () {});
   }
 
-  function layoutStage() {
+  function fitWidth() {
+    var it = items[cur]; if (!it) return { w: 320, box: 320 };
+    var outW = it.outW || Math.round(it.w * S.scale), outH = it.outH || Math.round(it.h * S.scale);
+    /* the card's own inner width, so constraining the frame cannot feed back into it */
+    var cardEl = $('#editCard');
+    var boxW = Math.max(240, (cardEl ? cardEl.clientWidth : 0) - 32) || 320;
+    var w = boxW;
+    var maxH = Math.max(220, Math.round(window.innerHeight * 0.52));
+    if (w * outH / outW > maxH) w = Math.round(maxH * outW / outH);
+    return { w: Math.max(120, w), box: boxW };
+  }
+  function maxZoom() {
+    var it = items[cur]; if (!it) return 1;
+    var outW = it.outW || Math.round(it.w * S.scale);
+    return Math.max(1, outW / fitWidth().w);
+  }
+  function zoomFactor() {
+    if (S.zoom === 'fit') return 1;
+    if (S.zoom === 'actual') return maxZoom();
+    return clamp(S.zk || 1, 1, maxZoom());
+  }
+  /* One layout for every zoom level: fit, real pixels and every pinch in between.
+     keepScroll leaves the scroll position to the caller, which is what a pinch needs. */
+  function layoutStage(keepScroll) {
     var it = items[cur]; if (!it) return;
     if (S.zoom !== 'fit' && it.blob && !it.outCanvas) {
       ensureOutCanvas(it).then(function () { if (items[cur] === it) paintPreview(); }).catch(function () {});
     }
     var stage = $('#stage'), wrapEl = stage.parentElement;
     var outW = it.outW || Math.round(it.w * S.scale), outH = it.outH || Math.round(it.h * S.scale);
-    /* the card's own inner width, so constraining the frame cannot feed back into it */
-    var cardEl = $('#editCard');
-    var boxW = Math.max(240, (cardEl ? cardEl.clientWidth : 0) - 32) || 320;
-    var dispW;
-    if (S.zoom === 'fit') {
-      dispW = boxW;
-      var maxH = Math.max(220, Math.round(window.innerHeight * 0.52));
-      if (dispW * outH / outW > maxH) dispW = Math.round(maxH * outW / outH);
-      wrapEl.style.overflow = 'hidden';
-      wrapEl.style.maxHeight = 'none';
-    } else {
-      dispW = outW;
+    var f = fitWidth();
+    var k = zoomFactor();
+    S.zk = k;
+    var dispW = Math.round(f.w * k);
+    var zoomed = k > 1.0001;
+    if (zoomed) {
       wrapEl.style.overflow = 'auto';
       wrapEl.style.maxHeight = Math.round(window.innerHeight * 0.62) + 'px';
+    } else {
+      wrapEl.style.overflow = 'hidden';
+      wrapEl.style.maxHeight = 'none';
     }
     stage.style.width = dispW + 'px';
     stage.style.height = Math.round(dispW * outH / outW) + 'px';
     stage.style.marginLeft = 'auto'; stage.style.marginRight = 'auto';
+    stage.style.touchAction = zoomed ? 'none' : 'pan-y';
     /* a portrait photo gets a card as narrow as itself, so it does not float in white */
-    if (S.zoom === 'fit' && dispW < boxW - 1) {
+    if (!zoomed && dispW < f.box - 1) {
       wrapEl.style.maxWidth = dispW + 'px';
       wrapEl.style.marginLeft = 'auto'; wrapEl.style.marginRight = 'auto';
     } else {
       wrapEl.style.maxWidth = '';
       wrapEl.style.marginLeft = ''; wrapEl.style.marginRight = '';
     }
-    if (S.zoom !== 'fit') {
-      var rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+    if (zoomed && !keepScroll) {
       var cx = Math.max(0, (wrapEl.scrollWidth - wrapEl.clientWidth) / 2);
-      wrapEl.scrollLeft = rtl ? -cx : cx;
+      wrapEl.scrollLeft = cx;
       wrapEl.scrollTop = Math.max(0, (wrapEl.scrollHeight - wrapEl.clientHeight) / 2);
     }
-    paintPreview();
+    /* a pinch resizes on every move; the pixels are repainted once, when the fingers lift */
+    if (!keepScroll) paintPreview();
+  }
+  function setZoom(mode) {
+    S.zoom = mode; S.zk = mode === 'fit' ? 1 : (mode === 'actual' ? maxZoom() : S.zk);
+    $('#zoomFit').setAttribute('aria-pressed', String(mode === 'fit'));
+    $('#zoom100').setAttribute('aria-pressed', String(mode === 'actual'));
+    layoutStage();
+  }
+  /* Pinch and two-finger drag on the preview. One finger stays the before/after slider,
+     so the comparison keeps working exactly as it did. */
+  var ptrs = new Map(), pinch0 = null, pinchMoved = false, tapT = 0, tapX = 0, tapY = 0;
+  function bindZoomGestures() {
+    var stage = $('#stage'), wrapEl = stage.parentElement;
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 2) {
+        var p = Array.from(ptrs.values());
+        pinch0 = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, k: zoomFactor() };
+        $('#cmpRange').style.pointerEvents = 'none';
+        stage.style.touchAction = 'none';
+      } else if (ptrs.size === 1) {
+        var now = Date.now();
+        if (now - tapT < 320 && Math.abs(e.clientX - tapX) < 30 && Math.abs(e.clientY - tapY) < 30) {
+          var k = zoomFactor();
+          var it = items[cur];
+          if (it) {
+            S.zoom = k > 1.001 ? 'fit' : 'pinch';
+            S.zk = k > 1.001 ? 1 : Math.min(2.5, maxZoom());
+            $('#zoomFit').setAttribute('aria-pressed', String(k <= 1.001));
+            $('#zoom100').setAttribute('aria-pressed', 'false');
+            layoutStage();
+          }
+          tapT = 0;
+        } else { tapT = now; tapX = e.clientX; tapY = e.clientY; }
+      }
+    }, { passive: true });
+    stage.addEventListener('pointermove', function (e) {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size < 2 || !pinch0) return;
+      var p = Array.from(ptrs.values());
+      var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+      var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+      var k = clamp(pinch0.k * (d / pinch0.d), 1, maxZoom());
+      var wr = wrapEl.getBoundingClientRect();
+      var oldW = Math.max(1, wrapEl.scrollWidth), oldH = Math.max(1, wrapEl.scrollHeight);
+      var fx = (mx - wr.left + wrapEl.scrollLeft) / oldW;
+      var fy = (my - wr.top + wrapEl.scrollTop) / oldH;
+      S.zoom = k > 1.0001 ? 'pinch' : 'fit';
+      S.zk = k; pinchMoved = true;
+      $('#zoomFit').setAttribute('aria-pressed', String(k <= 1.0001));
+      $('#zoom100').setAttribute('aria-pressed', 'false');
+      layoutStage(true);
+      /* keep the point between the fingers under the fingers */
+      wrapEl.scrollLeft = fx * Math.max(1, wrapEl.scrollWidth) - (mx - wr.left);
+      wrapEl.scrollTop = fy * Math.max(1, wrapEl.scrollHeight) - (my - wr.top);
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    function up(e) {
+      ptrs.delete(e.pointerId);
+      if (ptrs.size < 2) {
+        pinch0 = null;
+        if (pinchMoved) { pinchMoved = false; paintPreview(); }
+        var cr = $('#cmpRange');
+        if (cr) cr.style.pointerEvents = '';
+        stage.style.touchAction = zoomFactor() > 1.0001 ? 'none' : 'pan-y';
+      }
+    }
+    stage.addEventListener('pointerup', up, { passive: true });
+    stage.addEventListener('pointercancel', up, { passive: true });
+    stage.addEventListener('lostpointercapture', up, { passive: true });
+    /* keyboard: + - 0 on the preview, arrows keep scrolling it */
+    stage.addEventListener('keydown', function (e) {
+      var kk = e.key;
+      if (kk === '+' || kk === '=' || kk === '-' || kk === '_' || kk === '0') {
+        var it = items[cur]; if (!it) return;
+        var k = zoomFactor();
+        if (kk === '0') { setZoom('fit'); }
+        else {
+          var step = kk === '+' || kk === '=' ? 1.25 : 0.8;
+          S.zoom = 'pinch'; S.zk = clamp(k * step, 1, maxZoom());
+          $('#zoomFit').setAttribute('aria-pressed', String(S.zk <= 1.0001));
+          $('#zoom100').setAttribute('aria-pressed', 'false');
+          layoutStage();
+        }
+        e.preventDefault();
+      }
+    });
   }
 
   function updateMeta() {
@@ -1273,8 +1381,9 @@
     };
     $('#btnAll').onclick = processAll;
     $('#btnZip').onclick = downloadAll;
-    $('#zoomFit').onclick = function () { S.zoom = 'fit'; $('#zoomFit').setAttribute('aria-pressed', 'true'); $('#zoom100').setAttribute('aria-pressed', 'false'); layoutStage(); };
-    $('#zoom100').onclick = function () { S.zoom = 'actual'; $('#zoomFit').setAttribute('aria-pressed', 'false'); $('#zoom100').setAttribute('aria-pressed', 'true'); layoutStage(); };
+    $('#zoomFit').onclick = function () { setZoom('fit'); };
+    $('#zoom100').onclick = function () { setZoom('actual'); };
+    bindZoomGestures();
     var cr = $('#cmpRange');
     cr.style.direction = 'ltr';
     cr.oninput = function () {
