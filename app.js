@@ -692,13 +692,23 @@
     if (!it || !it.blob) return Promise.resolve(null);
     var long = Math.max(it.outW, it.outH);
     if (long <= 4096 || !window.createImageBitmap) return Promise.resolve(null);
-    var k = 2560 / long;
-    return createImageBitmap(it.blob, { resizeWidth: Math.max(1, Math.round(it.outW * k)),
-                                        resizeHeight: Math.max(1, Math.round(it.outH * k)),
-                                        resizeQuality: 'high' })
+    function attempt(px) {
+      var k = px / long;
+      return createImageBitmap(it.blob, { resizeWidth: Math.max(1, Math.round(it.outW * k)),
+                                          resizeHeight: Math.max(1, Math.round(it.outH * k)),
+                                          resizeQuality: 'high' })
+        .then(function (bm) {
+          /* a bitmap that decodes to nothing is not a preview: try smaller, then give up */
+          if (sampleSum(bm, 8, 8) > 0) return bm;
+          if (bm.close) { try { bm.close(); } catch (e) {} }
+          return px > 1600 ? attempt(1600) : null;
+        });
+    }
+    return attempt(2560)
       .then(function (bm) {
         if (it.previewBmp && it.previewBmp.close) { try { it.previewBmp.close(); } catch (e) {} }
-        it.previewBmp = bm; return bm;
+        it.previewBmp = bm || null;
+        return it.previewBmp;
       }).catch(function () { it.previewBmp = null; return null; });
   }
   function ensureOutCanvas(it) {
