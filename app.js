@@ -790,7 +790,9 @@
     }
     var stage = $('#stage'), wrapEl = stage.parentElement;
     var outW = it.outW || Math.round(it.w * S.scale), outH = it.outH || Math.round(it.h * S.scale);
-    var boxW = wrapEl.clientWidth || 320;
+    /* the card's own inner width, so constraining the frame cannot feed back into it */
+    var cardEl = $('#editCard');
+    var boxW = Math.max(240, (cardEl ? cardEl.clientWidth : 0) - 32) || 320;
     var dispW;
     if (S.zoom === 'fit') {
       dispW = boxW;
@@ -806,6 +808,14 @@
     stage.style.width = dispW + 'px';
     stage.style.height = Math.round(dispW * outH / outW) + 'px';
     stage.style.marginLeft = 'auto'; stage.style.marginRight = 'auto';
+    /* a portrait photo gets a card as narrow as itself, so it does not float in white */
+    if (S.zoom === 'fit' && dispW < boxW - 1) {
+      wrapEl.style.maxWidth = dispW + 'px';
+      wrapEl.style.marginLeft = 'auto'; wrapEl.style.marginRight = 'auto';
+    } else {
+      wrapEl.style.maxWidth = '';
+      wrapEl.style.marginLeft = ''; wrapEl.style.marginRight = '';
+    }
     if (S.zoom !== 'fit') {
       var rtl = getComputedStyle(document.documentElement).direction === 'rtl';
       var cx = Math.max(0, (wrapEl.scrollWidth - wrapEl.clientWidth) / 2);
