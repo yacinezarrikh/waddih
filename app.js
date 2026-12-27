@@ -12,7 +12,7 @@
       pick: 'Choose photos', demo: 'Try the example photo',
       dropHint: 'JPG, PNG or WebP. HEIC works on iPhone. If a file will not open, it is HEIC on Android: export it as JPG. You can also drop files here or paste with Ctrl+V.',
       before: 'Before', after: 'After', compare: 'Before and after comparison',
-      fit: 'Fit to screen', actual: 'Real pixels', clarity: 'Clarity',
+      fit: 'Fit to screen', actual: 'Real pixels', clarity: 'Clarity', rotate: 'Rotate 90°',
       clarityHint: 'Clarity on: sharpness 30, no smoothing.',
       mode: 'Mode', faithful: 'Faithful', creative: 'Creative', scale: 'Enlarge',
       format: 'Format', fmtAuto: 'Keep the original format',
@@ -52,6 +52,8 @@
       tFailSave: 'This device could not save the enlarged photo. Try 2× or a smaller photo.',
       tDemoFail: 'The example photo could not be loaded. Check your connection and try again.',
       outKept: 'Saved exactly as it is: {dims}, {size}. The photo is already 4K or wider, so nothing is re-encoded and nothing is lost.',
+      tEmpty: 'This photo came back empty on this device, so it was not saved. Try 2× or a smaller photo.',
+      outRefused: 'The full size could not be rendered on this device, so the photo was made at {scale}×.',
       langLabel: 'Language'
     },
     fr: {
@@ -61,7 +63,7 @@
       pick: 'Choisir des photos', demo: 'Essayer la photo d’exemple',
       dropHint: 'JPG, PNG ou WebP. Le HEIC marche sur iPhone. Si un fichier ne s’ouvre pas, c’est du HEIC sous Android : exportez-le en JPG. Vous pouvez aussi déposer les fichiers ici ou coller avec Ctrl+V.',
       before: 'Avant', after: 'Après', compare: 'Comparaison avant / après',
-      fit: 'Ajuster à l’écran', actual: 'Pixels réels', clarity: 'Netteté',
+      fit: 'Ajuster à l’écran', actual: 'Pixels réels', clarity: 'Netteté', rotate: 'Pivoter 90°',
       clarityHint: 'Netteté activée : netteté 30, aucun lissage.',
       mode: 'Mode', faithful: 'Fidèle', creative: 'Créatif', scale: 'Agrandir',
       format: 'Format', fmtAuto: 'Garder le format d’origine',
@@ -101,6 +103,8 @@
       tFailSave: 'Cet appareil n’a pas pu enregistrer la photo agrandie. Essayez 2× ou une photo plus petite.',
       tDemoFail: 'La photo d’exemple n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
       outKept: 'Enregistrée telle quelle : {dims}, {size}. La photo fait déjà 4K ou plus : rien n’est réencodé, rien n’est perdu.',
+      tEmpty: 'Le résultat est revenu vide sur cet appareil : il n’a pas été enregistré. Essayez 2× ou une photo plus petite.',
+      outRefused: 'La taille complète n’a pas pu être rendue sur cet appareil : la photo a été faite en {scale}×.',
       langLabel: 'Langue'
     },
     ar: {
@@ -110,7 +114,7 @@
       pick: 'ختار الصور', demo: 'جرّب الصورة النموذج',
       dropHint: 'JPG ولا PNG ولا WebP. HEIC كيخدم فـ iPhone. إذا ملف ما تفتحش، راه HEIC فـ Android: صدّرو JPG. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.',
       before: 'قبل', after: 'بعد', compare: 'مقارنة قبل وبعد',
-      fit: 'على قد الشاشة', actual: 'البكسل الحقيقي', clarity: 'وضوح',
+      fit: 'على قد الشاشة', actual: 'البكسل الحقيقي', clarity: 'وضوح', rotate: 'دوّر 90°',
       clarityHint: 'وضوح مفعّل: الحدّة 30، بلا تنعيم.',
       mode: 'الوضع', faithful: 'أمين', creative: 'إبداعي', scale: 'التكبير',
       format: 'الصيغة', fmtAuto: 'خلي الصيغة الأصلية',
@@ -150,6 +154,8 @@
       tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.',
       tDemoFail: 'ما قدرناش نحمّلو الصورة النموذج. تحقّق من الأنترنت و عاود جرّب.',
       outKept: 'تحفظ بحال هي: {dims}، {size}. الصورة راه فيها 4K ولا أكثر، داكشي علاش ما كاين لا إعادة ترميز لا خسارة.',
+      tEmpty: 'النتيجة رجعات خاوية فهاد الجهاز، داكشي علاش ما تحفظاتش. جرّب ×2 ولا صورة صغيرة.',
+      outRefused: 'الحجم الكامل ما قدرش يترندر فهاد الجهاز، داكشي علاش الصورة دارت فـ {scale}×.',
       langLabel: 'اللغة'
     }
   };
@@ -208,6 +214,7 @@
   /* ---------------- WebGL pipeline ---------------- */
   var GL = (function () {
     var cv = null, gl = null, p1 = null, p2 = null, buf = null, texSrc = null, texTmp = null, fbo = null, ok = false;
+    var lastAvg = 0;
     var VSS = ['#version 300 es', 'in vec2 aPos; out vec2 vUv;',
       'void main(){ vUv = vec2(aPos.x*0.5+0.5, 0.5 - aPos.y*0.5); gl_Position = vec4(aPos,0.0,1.0); }'].join('\n');
     /* The pre-pass draws into a texture, where v=0 is the bottom row; mirror it there so the
@@ -357,8 +364,10 @@
         var v = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
         return (v && v[0] ? Math.min(v[0], v[1]) : 4096);
       },
+      lastAvg: function () { return lastAvg; },
       run: function (bmp, sw, shh, ow, oh) {
         if (!init()) return null;
+        lastAvg = 0;
         var maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
         if (sw > maxTex || shh > maxTex || ow > maxTex || oh > maxTex) return null;
         bindTex(texSrc, bmp);
@@ -401,13 +410,13 @@
         /* Read the frame back in horizontal bands: one band of RGBA is a few megabytes,
            so a 4K photo no longer needs a single 60 MB buffer that a phone may refuse. */
         var band = Math.max(1, Math.min(oh, Math.floor(3.2e6 / ow)));
-        var byteSum = 0;
+        var byteSum = 0, byteN = 0;
         var raw = new Uint8Array(ow * band * 4);
         var rowLen = ow * 4, tmpRow = new Uint8Array(rowLen);
         for (var y0 = 0; y0 < oh; y0 += band) {
           var hh = Math.min(band, oh - y0);
           gl.readPixels(0, y0, ow, hh, gl.RGBA, gl.UNSIGNED_BYTE, raw);
-          for (var sc = 0; sc < raw.length; sc++) byteSum += raw[sc];
+          for (var sc = 0; sc < raw.length; sc += 16) { byteSum += raw[sc]; byteN++; }
           for (var y = 0; y < (hh >> 1); y++) {
             var top = y * rowLen, bot = (hh - 1 - y) * rowLen;
             tmpRow.set(raw.subarray(top, top + rowLen));
@@ -419,18 +428,26 @@
         /* A refused framebuffer comes back as a frame of zeros without any error, so the
            bytes are checked: an empty frame from a photo that is not empty is a failure,
            not a result. */
-        var outAvg = byteSum / (ow * oh * 4);
-        var srcSum = sampleSum(bmp, 16, 16);
-        var srcAvg = srcSum > 0 ? srcSum / (16 * 16 * 4) : -1;
-        if (srcAvg > 2 && outAvg < srcAvg * 0.25) {
-          GL_MAX_PX = Math.min(GL_MAX_PX, 0.55 * ow * oh);
-          return false;
-        }
+        lastAvg = byteN ? byteSum / byteN : 0;
         return flat;
       }
     };
   })();
 
+  /* Reading pixels back from a canvas is not reliable for a very large source, but a
+     decode-time resize always is. Both the photo and the result are measured this way. */
+  function blobLuma(blob) {
+    if (!blob || !window.createImageBitmap) return Promise.resolve(-1);
+    return createImageBitmap(blob, { resizeWidth: 64, resizeHeight: 64 })
+      .then(function (bm) {
+        var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        var x = c.getContext('2d'); x.drawImage(bm, 0, 0, 64, 64);
+        var d = x.getImageData(0, 0, 64, 64).data, s = 0;
+        for (var i = 0; i < d.length; i += 4) s += (d[i] + d[i + 1] + d[i + 2]) / 3;
+        if (bm.close) { try { bm.close(); } catch (e) {} }
+        return s / (64 * 64);
+      }).catch(function () { return -1; });
+  }
   function sampleSum(src, w, h) {
     try {
       var c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -540,33 +557,47 @@
   function pixelBudget() { return Math.min(MAX_MP * 1e6, GL_MAX_PX); }
   var K4 = 3840;
   function wantScale(it) {
+    var d = dimsOf(it);
     if (S.target === '4k') {
-      var long = Math.max(it.w, it.h);
+      var long = Math.max(d.w, d.h);
       return long >= K4 ? 1 : K4 / long;
     }
     return S.scale;
   }
   function planOut(it, fallback) {
     var maxDim = HAS_GL ? Math.min(GL.maxTex(), GL.maxView()) : 8192;
+    var d = dimsOf(it);
     var mp = (it.w * it.h) / 1e6;
     var fb = fallback || 1;
     var want = wantScale(it) * fb;
     var byArea = mp > 0 ? Math.sqrt(pixelBudget() / (mp * 1e6)) : 4;
-    var byDim = Math.min(maxDim / it.w, maxDim / it.h);
+    var byDim = Math.min(maxDim / d.w, maxDim / d.h);
     var lim = Math.max(1, Math.min(byArea, byDim));
     var eff = Math.min(want, lim);
     var capped = eff < want - 1e-6;
     if (capped) eff = Math.max(1, Math.floor(eff * 20) / 20);
-    var w = Math.round(it.w * eff), h = Math.round(it.h * eff);
+    var w = Math.round(d.w * eff), h = Math.round(d.h * eff);
     if (S.target === '4k' && !capped && eff > 1 && fb === 1) {
-      if (it.w >= it.h) { w = K4; h = Math.round(it.h * K4 / it.w); }
-      else { h = K4; w = Math.round(it.w * K4 / it.h); }
-      eff = w / it.w;
+      if (d.w >= d.h) { w = K4; h = Math.round(d.h * K4 / d.w); }
+      else { h = K4; w = Math.round(d.w * K4 / d.h); }
+      eff = w / d.w;
     }
     return { scale: eff, capped: capped || fb < 1, want: want, w: w, h: h,
              k4: S.target === '4k', already: S.target === '4k' && want <= 1 };
   }
   function scaleSel() { return S.target === '4k' ? '4k' : String(S.scale); }
+  /* A quarter turn swaps the sides, so every size in the app asks for the real ones. */
+  function dimsOf(it) { return (it.rot % 180) ? { w: it.h, h: it.w } : { w: it.w, h: it.h }; }
+  function rotateSrc(bmp, w, h, rot) {
+    var sw = (rot % 180) ? h : w, sh = (rot % 180) ? w : h;
+    var c = document.createElement('canvas');
+    c.width = sw; c.height = sh;
+    var x = c.getContext('2d');
+    x.translate(sw / 2, sh / 2);
+    x.rotate(rot * Math.PI / 180);
+    x.drawImage(bmp, -w / 2, -h / 2, w, h);
+    return c;
+  }
   function fmtFactor(f) { return String(Math.round(f * 100) / 100); }
   /* Keep a number and its unit one left-to-right run inside an Arabic sentence,
      otherwise "3840x2566" comes out reversed. */
@@ -625,10 +656,12 @@
           var avx = av.getContext('2d'); avx.drawImage(bmp, 0, 0, 64, 64);
           var ad = avx.getImageData(0, 0, 64, 64).data, hasA = false;
           for (var k = 3; k < ad.length; k += 4) { if (ad[k] < 250) { hasA = true; break; } }
+          return blobLuma(b).then(function (lum) {
           items.push({ id: 'i' + Date.now() + Math.random().toString(36).slice(2, 6),
                        bmp: bmp, file: b, thumb: th, hasAlpha: hasA, w: w, h: h,
-                       name: b.name || 'photo.jpg', type: b.type || 'image/jpeg',
+                       name: b.name || 'photo.jpg', type: b.type || 'image/jpeg', rot: 0, luma: lum,
                        size: b.size || 0, status: 'pending', blob: null, outW: 0, outH: 0 });
+          });
         }).catch(function (err) {
           var nm = (b && b.name || '').toLowerCase();
           var heic = /\.(heic|heif)$/.test(nm) || /hei[cf]/.test((b && b.type) || '');
@@ -674,13 +707,23 @@
     var afterSrc = (fit && it.previewBmp) ? it.previewBmp : it.outCanvas;
     if (afterSrc) ax.drawImage(afterSrc, 0, 0, aw, ah);
     var b = $('#cvBefore');
-    var bw = fit ? aw : Math.max(1, it.w);
-    var bh = fit ? ah : Math.max(1, it.h);
+    var bd = dimsOf(it);
+    var bw = fit ? aw : Math.max(1, bd.w);
+    var bh = fit ? ah : Math.max(1, bd.h);
     if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; }
     var bx = b.getContext('2d');
     bx.clearRect(0, 0, bw, bh);
     bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high';
-    if (it.bmp) bx.drawImage(it.bmp, 0, 0, bw, bh);
+    if (it.bmp) {
+      if (it.rot) {
+        bx.save();
+        bx.translate(bw / 2, bh / 2);
+        bx.rotate(it.rot * Math.PI / 180);
+        var pw = (it.rot % 180) ? bh : bw, ph = (it.rot % 180) ? bw : bh;
+        bx.drawImage(it.bmp, -pw / 2, -ph / 2, pw, ph);
+        bx.restore();
+      } else bx.drawImage(it.bmp, 0, 0, bw, bh);
+    }
   }
   function dropOutCanvas(it) {
     if (it && it.outCanvas) { it.outCanvas.width = 1; it.outCanvas.height = 1; it.outCanvas = null; }
@@ -728,18 +771,23 @@
     items.forEach(function (o, k) { if (k !== i) dropOutCanvas(o); });
     keepOnly(i);
     if (!it.blob) {
-      it.outW = Math.max(1, Math.round(it.w * (S.target === '4k' ? wantScale(it) : S.scale)));
-      it.outH = Math.max(1, Math.round(it.h * (S.target === '4k' ? wantScale(it) : S.scale)));
+      var dd = dimsOf(it);
+      it.outW = Math.max(1, Math.round(dd.w * (S.target === '4k' ? wantScale(it) : S.scale)));
+      it.outH = Math.max(1, Math.round(dd.h * (S.target === '4k' ? wantScale(it) : S.scale)));
       dropOutCanvas(it);
     }
     layoutStage(); updateMeta(); renderBatch(); updateOutInfo();
     $('#btnDownload').disabled = !it.blob;
     $('#editCard').hidden = false;
-    Promise.all([ensureBmp(it), ensureOutCanvas(it), ensurePreview(it)]).then(function () { paintPreview(); }).catch(function () {});
+    var big = it.outW * it.outH > 16e6;
+    Promise.all([ensureBmp(it), big ? null : ensureOutCanvas(it), ensurePreview(it)]).then(function () { paintPreview(); }).catch(function () {});
   }
 
   function layoutStage() {
     var it = items[cur]; if (!it) return;
+    if (S.zoom !== 'fit' && it.blob && !it.outCanvas) {
+      ensureOutCanvas(it).then(function () { if (items[cur] === it) paintPreview(); }).catch(function () {});
+    }
     var stage = $('#stage'), wrapEl = stage.parentElement;
     var outW = it.outW || Math.round(it.w * S.scale), outH = it.outH || Math.round(it.h * S.scale);
     var boxW = wrapEl.clientWidth || 320;
@@ -777,7 +825,8 @@
       pair.appendChild(b);
       m.appendChild(pair);
     }
-    add('metaIn', num(it.w) + '×' + num(it.h) + ' · ' + (it.w * it.h / 1e6).toFixed(1) + ' MP');
+    var md = dimsOf(it);
+    add('metaIn', num(md.w) + '×' + num(md.h) + ' · ' + (md.w * md.h / 1e6).toFixed(1) + ' MP');
     var pl = it.outW ? { w: it.outW, h: it.outH } : planOut(it);
     add('metaOut', num(pl.w) + '×' + num(pl.h) + ' · ' + (pl.w * pl.h / 1e6).toFixed(1) + ' MP');
     if (it.blob) add('metaFile', fmtBytes(it.blob.size));
@@ -803,7 +852,7 @@
   function runItem(it) {
     return new Promise(function (res) {
       var p0 = planOut(it, 1);
-      if (p0.already && nothingToApply(it)) {
+      if (p0.already && nothingToApply(it) && !it.rot) {
         it.status = 'done'; it.blob = it.file; it.outW = it.w; it.outH = it.h;
         it.effScale = 1; it.capped = false; it.k4 = true; it.already = true; it.time = 0;
         if (items[cur] === it) {
@@ -819,7 +868,7 @@
         step++;
         if (step >= FALLBACKS.length) {
           it.status = 'failed'; it.blob = null;
-          renderBatch(); updateOutInfo(); toast(t('tFailSave')); res(); return;
+          renderBatch(); updateOutInfo(); toast(t(it.failEmpty ? 'tEmpty' : 'tFailSave')); res(); return;
         }
         go();
       }
@@ -829,11 +878,20 @@
         it.k4 = plan.k4; it.already = plan.already;
         renderBatch(); updateOutInfo();
         setTimeout(function () {
-          ensureBmp(it).then(function (bmp) {
+          ensureBmp(it).then(function (bmp0) {
+          var bmp = bmp0, sw = it.w, sh = it.h;
+          if (it.rot) {
+            try { bmp = rotateSrc(bmp0, it.w, it.h, it.rot); sw = bmp.width; sh = bmp.height; } catch (e0) { bmp = bmp0; }
+          }
           var t0 = performance.now(), canvas = null;
-          try { if (HAS_GL) canvas = GL.run(bmp, it.w, it.h, plan.w, plan.h); } catch (e) { canvas = null; }
+          try { if (HAS_GL) canvas = GL.run(bmp, sw, sh, plan.w, plan.h); } catch (e) { canvas = null; }
           if (canvas === false) { canvas = null; retry(); return; }
-          if (!canvas) { try { canvas = upscale2D(bmp, it.w, it.h, plan.w, plan.h); } catch (e2) { canvas = null; } }
+          if (canvas && HAS_GL && GL.lastAvg() < 1 && it.luma > 5) {
+            it.refused = true;
+            GL_MAX_PX = Math.min(GL_MAX_PX, 0.55 * plan.w * plan.h);
+            canvas = null; retry(); return;
+          }
+          if (!canvas) { try { canvas = upscale2D(bmp, sw, sh, plan.w, plan.h); } catch (e2) { canvas = null; } }
           if (!canvas) { retry(); return; }
           it.outW = plan.w; it.outH = plan.h;
           var outMime = mimeFor(it), enc = canvas;
@@ -846,6 +904,20 @@
           }
           toBlob(enc, outMime, S.quality / 100).then(function (blob) {
             if (!blob) { retry(); return; }
+            return blobLuma(blob).then(function (outLuma) {
+              var bpp = blob.size * 8 / Math.max(1, plan.w * plan.h);
+              var empty = (it.luma > 5 && outLuma >= 0 && outLuma < 2) ||
+                          (it.luma > 5 && outLuma < 0 && bpp < 0.15 && blob.size < it.size * 0.3);
+              if (empty) {
+                it.failEmpty = true; it.refused = true;
+                GL_MAX_PX = Math.min(GL_MAX_PX, 0.55 * plan.w * plan.h);
+                retry();
+                return null;
+              }
+              return blob;
+            });
+          }).then(function (blob) {
+            if (!blob) return;
             it.blob = blob; it.time = performance.now() - t0; it.status = 'done';
             if (items[cur] === it) {
               it.outCanvas = canvas;
@@ -890,7 +962,11 @@
         : ltr(num(p.w) + '×' + num(p.h)) + ' · ' + ltr((p.w * p.h / 1e6).toFixed(1) + ' MP');
     if (kept) { e.textContent = txt; syncShare(); return; }
     if (!p.already) txt += ' · ' + ltr('×' + fmtFactor(p.scale));
-    if (p.capped) txt += ' — ' + t('outCap', { scale: ltr(fmtFactor(p.scale)), max: String(Math.round(pixelBudget() / 1e6)) });
+    if (p.capped) {
+      txt += ' — ' + (it.refused
+        ? t('outRefused', { scale: ltr(fmtFactor(p.scale)) })
+        : t('outCap', { scale: ltr(fmtFactor(p.scale)), max: String(Math.round(pixelBudget() / 1e6)) }));
+    }
     else if (p.already) txt = txt.replace(/\.$/, '') + '. ' + t('tAlready4k');
     else if (p.scale > 4.2) txt += ' — ' + t('hintBig', { f: ltr(fmtFactor(p.scale)) });
     e.textContent = txt;
@@ -1090,6 +1166,7 @@
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.v === '4k') S.target = '4k';
       else { S.target = 'scale'; S.scale = Number(b.dataset.v); }
+      items.forEach(function (i) { i.refused = false; });
       pressed('#segScale', scaleSel());
       items.forEach(function (i) { i.blob = null; i.outW = 0; i.outH = 0; i.status = 'pending'; });
       if (items[cur]) selectItem(cur);
@@ -1110,6 +1187,16 @@
     $('#faceOn').onchange = function (e) { S.faceOn = e.target.checked; changed(); };
     $('#fmt').value = S.fmt;
     $('#fmt').onchange = function (e) { S.fmt = e.target.value; changed(); };
+    $('#btnRotate').onclick = function () {
+      var it = items[cur];
+      if (!it) { toast(t('tNoItems')); return; }
+      it.rot = ((it.rot || 0) + 90) % 360; it.refused = false;
+      it.blob = null; it.outW = 0; it.outH = 0; it.status = 'pending'; it.time = 0;
+      dropOutCanvas(it);
+      selectItem(cur);
+      changed();
+      if (!busy && (it.w * it.h) / 1e6 <= 4) processItem(it);
+    };
     $('#btnClarity').onclick = function () {
       S.sharpen = 30; S.denoise = 0; S.faceOn = false;
       $('#sSharpen').value = 30; $('#sDenoise').value = 0; $('#faceOn').checked = false;
