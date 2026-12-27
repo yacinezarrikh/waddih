@@ -381,7 +381,23 @@ Waddih agrandit les photos dans la page : il a besoin de JavaScript. Activez-le 
   </div>
 </div>
 <script>
-try{if(!localStorage.getItem('waddih.lang')){document.getElementById('langPick').hidden=false;var w=document.querySelector('.wrap');if(w)w.inert=true;}}catch(e){document.getElementById('langPick').hidden=false;}
+(function () {
+  var lp = document.getElementById('langPick'), wrap = document.querySelector('.wrap');
+  try { if (!localStorage.getItem('waddih.lang')) { lp.hidden = false; if (wrap) wrap.inert = true; } }
+  catch (e) { lp.hidden = false; }
+  /* the chooser must answer on a slow connection, before app.js has arrived */
+  function pick(l) {
+    try { localStorage.setItem('waddih.lang', l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
+    document.documentElement.classList.remove('i18n-wait');
+    lp.hidden = true;
+    if (wrap) wrap.inert = false;
+  }
+  Array.prototype.forEach.call(lp.querySelectorAll('[data-lang-pick]'), function (b) {
+    b.addEventListener('click', function () { pick(b.getAttribute('data-lang-pick')); });
+  });
+})();
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
