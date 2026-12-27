@@ -1,18 +1,33 @@
 {
   "name": "Waddih — وضّح",
   "short_name": "Waddih",
-  "description": "Enlarge photos on your own device. 2x or 4x, no upload, no account, no watermark, no credits.",
+  "description": "كبّر صورتك بلا ما يخترع ليها تفاصيل: ×2 ولا ×4 فجهازك، بلا رفع، بلا حساب، بلا علامة مائية.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f6f4f0",
   "theme_color": "#0f766e",
-  "lang": "en",
-  "dir": "auto",
+  "lang": "ar",
+  "dir": "rtl",
   "icons": [
-    { "src": "waddih-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "waddih-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "waddih-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "waddih-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

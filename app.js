@@ -55,7 +55,9 @@
       outKept: 'Saved exactly as it is: {dims}, {size}. The photo is already 4K or wider, so nothing is re-encoded and nothing is lost.',
       tEmpty: 'This photo came back empty on this device, so it was not saved. Try 2× or a smaller photo.',
       outRefused: 'The full size could not be rendered on this device, so the photo was made at {scale}×.',
-      langLabel: 'Language'
+      langLabel: 'Language',
+      titleTag: 'Waddih — enlarge photos without inventing detail',
+      metaDesc: 'Free photo enlarger that runs on your own device. 2x and 4x, no upload, no account, no watermark, no credits.'
     },
     fr: {
       brand: 'Waddih', h1: 'Agrandissez une photo sans inventer ce qui n’a jamais existé',
@@ -107,14 +109,16 @@
       outKept: 'Enregistrée telle quelle : {dims}, {size}. La photo fait déjà 4K ou plus : rien n’est réencodé, rien n’est perdu.',
       tEmpty: 'Le résultat est revenu vide sur cet appareil : il n’a pas été enregistré. Essayez 2× ou une photo plus petite.',
       outRefused: 'La taille complète n’a pas pu être rendue sur cet appareil : la photo a été faite en {scale}×.',
-      langLabel: 'Langue'
+      langLabel: 'Langue',
+      titleTag: 'Waddih — agrandir une photo sans rien inventer',
+      metaDesc: 'Agrandissez vos photos sur votre appareil : ×2 ou ×4, sans envoi, sans compte, sans filigrane, sans crédits.'
     },
     ar: {
       brand: 'وضّح', h1: 'كبّر صورتك بلا ما يخترع ليها تفاصيل ما كانتش',
       sub: '×2 ولا ×4، فالتلفون ولا فالحاسوب ديالك. ما كاين لا رفع، لا حساب، لا علامة مائية، لا كريدي.',
       b1: 'بلا رفع', b2: 'بلا حساب', b3: 'بلا علامة مائية', b4: 'بلا كريدي', b5: 'كيخدم بلا أنترنت',
       pick: 'ختار الصور', demo: 'جرّب الصورة النموذج',
-      dropHint: 'JPG ولا PNG ولا WebP. HEIC كيخدم فـ iPhone. إذا ملف ما تفتحش، راه HEIC فـ Android: صدّرو JPG. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.',
+      dropHint: 'JPG ولا PNG ولا WebP. HEIC كيخدم فـ iPhone. إذا ملف ما تفتحش، راه HEIC فـ Android:‎ صدّرو JPG. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.',
       before: 'قبل', after: 'بعد', compare: 'مقارنة قبل وبعد',
       fit: 'على قد الشاشة', actual: 'البكسل الحقيقي', clarity: 'وضوح', rotate: 'دوّر 90°',
       clarityHint: 'وضوح مفعّل: الحدّة 30، بلا تنعيم.',
@@ -123,7 +127,7 @@
       denoise: 'تنقية التشويش', sharpen: 'الحدّة', faceSafe: 'تنعيم آمن للوجوه',
       brightness: 'الإضاءة', contrast: 'التباين', quality: 'جودة الملف',
       process: 'كبّر هاد الصورة', download: 'تحميل',
-      exifNote: 'الملفات المحفوظة ما فيهاش EXIF ولا معلومات GPS: المتصفح ما كيقدرش ينقلها. بلاصتك ما كتدخلش للصورة.',
+      exifNote: 'الملفات المحفوظة ما فيهاش EXIF ولا معلومات GPS:‎ المتصفح ما كيقدرش ينقلها. بلاصتك ما كتدخلش للصورة.',
       batchTitle: 'الصور ديالك', processAll: 'كبّر كلشي', downloadAll: 'حمّل كلشي',
       limitsTitle: 'شنو كيقدر هاد التطبيق و شنو ما كيقدرش',
       footer: 'كيخدم فجهازك. مصنوع باش يبقى مجاني.',
@@ -159,14 +163,17 @@
       outKept: 'تحفظات بحال هي: {dims}، {size}. الصورة راه فيها 4K ولا أكثر، داكشي علاش ما كاين لا إعادة ترميز لا خسارة.',
       tEmpty: 'النتيجة رجعات خاوية فهاد الجهاز، داكشي علاش ما تحفظاتش. جرّب ×2 ولا صورة صغيرة.',
       outRefused: 'الحجم الكامل ما قدرش يترندر فهاد الجهاز، داكشي علاش الصورة دارت فـ {scale}×.',
-      langLabel: 'اللغة'
+      langLabel: 'اللغة',
+      titleTag: 'وضّح — كبّر صورتك بلا ما يخترع تفاصيل',
+      metaDesc: 'كبّر صورتك فجهازك: ×2 ولا ×4، بلا رفع، بلا حساب، بلا علامة مائية، بلا كريدي.'
     }
   };
 
   /* ---------------- state ---------------- */
   var S = { target: '4k', scale: 2, mode: 'faithful', denoise: 0, sharpen: 0, faceOn: false, faceAmt: 0,
             bright: 0, contrast: 0, quality: 90, fmt: 'auto', zoom: 'fit' };
-  var LANG = 'en';
+  var LANG = 'ar';
+  var NEEDPICK = false;
   var COARSE = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
   var MAX_MP = COARSE ? 20 : 24;
   var items = [], cur = -1, busy = false;
@@ -207,11 +214,8 @@
       var l = localStorage.getItem('waddih.lang'); if (l && STR[l]) LANG = l;
     } catch (e) {}
     try {
-      if (!localStorage.getItem('waddih.lang')) {
-        var n = (navigator.language || 'en').slice(0, 2).toLowerCase();
-        if (n === 'ar') LANG = 'ar'; else if (n === 'fr') LANG = 'fr';
-      }
-    } catch (e3) {}
+      if (!localStorage.getItem('waddih.lang')) NEEDPICK = true;
+    } catch (e3) { NEEDPICK = true; }
   }
 
   /* ---------------- WebGL pipeline ---------------- */
@@ -1122,10 +1126,23 @@
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     $$('[data-t]').forEach(function (e) { e.textContent = t(e.dataset.t); });
+    document.title = t('titleTag');
+    setMeta('name', 'description', t('metaDesc'));
+    setMeta('property', 'og:title', t('titleTag'));
+    setMeta('property', 'og:description', t('metaDesc'));
+    setMeta('name', 'twitter:title', t('titleTag'));
+    setMeta('name', 'twitter:description', t('metaDesc'));
+    var ml = $('#manifestLink');
+    if (ml) ml.setAttribute('href', LANG === 'fr' ? 'manifest-fr.webmanifest' : 'manifest.webmanifest');
+    document.documentElement.classList.remove('i18n-wait');
     $$('[data-t-aria]').forEach(function (e) { e.setAttribute('aria-label', t(e.dataset.tAria)); });
     $$('.langs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); });
     pressed('#segMode', S.mode); pressed('#segScale', scaleSel());
     updateModeHint(); buildLimits(); updateMeta(); updateOutInfo(); renderBatch(); syncShare();
+  }
+  function setMeta(attr, key, val) {
+    var el = document.querySelector('meta[' + attr + '="' + key + '"]');
+    if (el) el.setAttribute('content', val);
   }
   function fmtPct(v) { return Math.round(v) + '%'; }
   function syncClarity() {
@@ -1265,11 +1282,20 @@
       $('#cvAfter').style.clipPath = 'inset(0 0 0 ' + v + '%)';
       $('#cmpLine').style.left = v + '%';
     };
+    function setLang(l) {
+      LANG = l;
+      try { localStorage.setItem('waddih.lang', l); } catch (e) {}
+      applyLang(); syncOutputs();
+    }
     $$('.langs button').forEach(function (b) {
+      b.onclick = function () { setLang(b.dataset.lang); };
+    });
+    $$('[data-lang-pick]').forEach(function (b) {
       b.onclick = function () {
-        LANG = b.dataset.lang;
-        try { localStorage.setItem('waddih.lang', LANG); } catch (e) {}
-        applyLang(); syncOutputs();
+        setLang(b.dataset.langPick);
+        $('#langPick').hidden = true;
+        var w = $('.wrap'); if (w) w.inert = false;
+        NEEDPICK = false;
       };
     });
     window.addEventListener('resize', function () { layoutStage(); });
@@ -1283,6 +1309,10 @@
     $('#zoomFit').setAttribute('aria-pressed', 'true');
     $('#zoom100').setAttribute('aria-pressed', 'false');
     syncShare();
+    if (NEEDPICK) {
+      var lp = $('#langPick');
+      if (lp) { lp.hidden = false; var wp = $('.wrap'); if (wp) wp.inert = true; }
+    }
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     }

@@ -1,19 +1,25 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Waddih — وضّح · enlarge photos without inventing detail</title>
-<meta name="description" content="Free photo enlarger that runs on your own device. 2x and 4x, no upload, no account, no watermark, no credits. Faithful by default.">
+<title>وضّح — كبّر صورتك بلا ما يخترع تفاصيل</title>
+<meta name="description" content="كبّر صورتك فجهازك: ×2 ولا ×4، بلا رفع، بلا حساب، بلا علامة مائية، بلا كريدي.">
 <meta name="theme-color" content="#0f766e">
 <link rel="canonical" href="https://yacinezarrikh.github.io/waddih/">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="manifestLink">
+<script>
+(function(){try{var l=localStorage.getItem('waddih.lang');
+if(l==='ar'||l==='fr'){document.documentElement.lang=l;document.documentElement.dir=(l==='ar')?'rtl':'ltr';
+if(l!=='ar'){document.documentElement.className+=' i18n-wait';
+setTimeout(function(){document.documentElement.classList.remove('i18n-wait');},3000);}}}catch(e){}})();
+</script>
 <meta name="color-scheme" content="light">
 <link rel="apple-touch-icon" href="waddih-icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Waddih — وضّح">
-<meta property="og:title" content="وضّح Waddih — enlarge a photo without inventing what was never there">
-<meta property="og:description" content="2× or 4× on your own phone or laptop. Nothing is uploaded, nothing is charged, no watermark, no credits. Works offline.">
+<meta property="og:title" content="وضّح — كبّر صورتك بلا ما يخترع ليها تفاصيل ما كانتش">
+<meta property="og:description" content="×2 ولا ×4، فالتلفون ولا فالحاسوب ديالك. بلا رفع، بلا حساب، بلا علامة مائية، و كيخدم بلا أنترنت.">
 <meta property="og:url" content="https://yacinezarrikh.github.io/waddih/">
 <meta property="og:image" content="https://yacinezarrikh.github.io/waddih/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -24,8 +30,8 @@
 <meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="وضّح Waddih — enlarge a photo without inventing what was never there">
-<meta name="twitter:description" content="2× or 4× on your own device. No upload, no account, no watermark. Works offline.">
+<meta name="twitter:title" content="وضّح — كبّر صورتك بلا ما يخترع ليها تفاصيل ما كانتش">
+<meta name="twitter:description" content="×2 ولا ×4 فجهازك. بلا رفع، بلا حساب، بلا علامة مائية، و كيخدم بلا أنترنت.">
 <meta name="twitter:image" content="https://yacinezarrikh.github.io/waddih/og.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -211,33 +217,37 @@ footer{color:var(--ink2);font-size:13px;text-align:center;padding:22px 0 8px}
 :where(button,select,input,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
 .cmp-stage:has(#cmpRange:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
 .noscript{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:14.5px}
+.langpick{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.langpick-card{width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;display:grid;gap:12px}
+.langpick-q{margin:0 0 4px;text-align:center;font-weight:700;font-size:17px;color:var(--ink2)}
+.langpick .btn{min-height:52px;font-size:17px}
+html.i18n-wait .wrap{visibility:hidden}
 </style>
 </head>
 <body>
 <div class="bar"><div class="wrap">
-  <div class="brand"><img src="icon.svg" alt=""><span data-t="brand">Waddih</span></div>
-  <div class="langs" role="group" aria-label="Language" data-t-aria="langLabel">
-    <button type="button" data-lang="ar" lang="ar">ع</button>
-    <button type="button" data-lang="fr" lang="fr">FR</button>
-    <button type="button" data-lang="en" lang="en">EN</button>
+  <div class="brand"><img src="icon.svg" alt=""><span data-t="brand">وضّح</span></div>
+  <div class="langs" role="group" aria-label="اللغة" data-t-aria="langLabel">
+    <button type="button" data-lang="ar" lang="ar">العربية</button>
+    <button type="button" data-lang="fr" lang="fr">Français</button>
   </div>
 </div></div>
 
 <div class="wrap">
   <section class="hero">
-    <h1 data-t="h1">Enlarge a photo without inventing what was never there</h1>
-    <p data-t="sub">2× or 4×, on your own phone or laptop. Nothing is uploaded, nothing is charged, nothing is watermarked.</p>
+    <h1 data-t="h1">كبّر صورتك بلا ما يخترع ليها تفاصيل ما كانتش</h1>
+    <p data-t="sub">×2 ولا ×4، فالتلفون ولا فالحاسوب ديالك. ما كاين لا رفع، لا حساب، لا علامة مائية، لا كريدي.</p>
     <ul class="badges">
-      <li data-t="b1">No upload</li><li data-t="b2">No account</li><li data-t="b3">No watermark</li><li data-t="b4">No credits</li><li data-t="b5">Works offline</li>
+      <li data-t="b1">بلا رفع</li><li data-t="b2">بلا حساب</li><li data-t="b3">بلا علامة مائية</li><li data-t="b4">بلا كريدي</li><li data-t="b5">كيخدم بلا أنترنت</li>
     </ul>
   </section>
 
   <section class="card">
     <div class="drop" id="drop">
       <input type="file" id="file" accept="image/*" multiple hidden>
-      <button class="btn primary big" id="btnPick" type="button" data-t="pick">Choose photos</button>
-      <button class="btn ghost" id="btnDemo" type="button" data-t="demo">Try the example photo</button>
-      <p class="hint" data-t="dropHint">JPG, PNG, WebP or HEIC. Or drop the files here.</p>
+      <button class="btn primary big" id="btnPick" type="button" data-t="pick">ختار الصور</button>
+      <button class="btn ghost" id="btnDemo" type="button" data-t="demo">جرّب الصورة النموذج</button>
+      <p class="hint" data-t="dropHint">JPG ولا PNG ولا WebP. HEIC كيخدم فـ iPhone. إذا ملف ما تفتحش، راه HEIC فـ Android: صدّرو JPG. ولا حط الملفات هنا، ولا لصق ب Ctrl+V.</p>
     </div>
   </section>
 
@@ -247,34 +257,34 @@ footer{color:var(--ink2);font-size:13px;text-align:center;padding:22px 0 8px}
         <canvas id="cvBefore"></canvas>
         <canvas id="cvAfter"></canvas>
         <div class="cmp-line" id="cmpLine"></div>
-        <input type="range" id="cmpRange" min="0" max="100" value="50" step="1" data-t-aria="compare" aria-label="Before and after">
+        <input type="range" id="cmpRange" min="0" max="100" value="50" step="1" data-t-aria="compare" aria-label="مقارنة قبل وبعد">
       </div>
-      <div class="cmp-labels"><span data-t="before">Before</span><span data-t="after">After</span></div>
+      <div class="cmp-labels"><span data-t="before">قبل</span><span data-t="after">بعد</span></div>
     </div>
     <div class="meta" id="meta"></div>
     <div class="zoomrow">
-      <button class="btn" id="zoomFit" type="button" data-t="fit">Fit to screen</button>
-      <button class="btn" id="zoom100" type="button" data-t="actual">Real pixels</button>
+      <button class="btn" id="zoomFit" type="button" data-t="fit">على قد الشاشة</button>
+      <button class="btn" id="zoom100" type="button" data-t="actual">البكسل الحقيقي</button>
     </div>
 
     <div class="presetrow">
-      <button class="btn" id="btnClarity" type="button" aria-pressed="false" data-t="clarity">Clarity</button>
-      <button class="btn" id="btnRotate" type="button" data-t="rotate" aria-label="Rotate 90°">Rotate 90°</button>
+      <button class="btn" id="btnClarity" type="button" aria-pressed="false" data-t="clarity">وضوح</button>
+      <button class="btn" id="btnRotate" type="button" data-t="rotate" aria-label="Rotate 90°">دوّر 90°</button>
     </div>
 
     <div class="grid">
       <div class="field full">
-        <div class="lbl"><span data-t="mode">Mode</span></div>
-        <div class="seg" id="segMode" role="group" data-t-aria="mode">
-          <button type="button" data-v="faithful" data-t="faithful">Faithful</button>
-          <button type="button" data-v="creative" data-t="creative">Creative</button>
+        <div class="lbl"><span data-t="mode">الوضع</span></div>
+        <div class="seg" id="segMode" role="group" data-t-aria="mode" aria-label="الوضع">
+          <button type="button" data-v="faithful" data-t="faithful">أمين</button>
+          <button type="button" data-v="creative" data-t="creative">إبداعي</button>
         </div>
         <p class="hint" id="modeHint"></p>
       </div>
 
       <div class="field">
-        <div class="lbl"><span data-t="scale">Enlarge</span></div>
-        <div class="seg" id="segScale" role="group" data-t-aria="scale">
+        <div class="lbl"><span data-t="scale">التكبير</span></div>
+        <div class="seg" id="segScale" role="group" data-t-aria="scale" aria-label="التكبير">
           <button type="button" data-v="4k" data-t="k4">4K</button>
           <button type="button" data-v="2">2×</button>
           <button type="button" data-v="4">4×</button>
@@ -282,9 +292,9 @@ footer{color:var(--ink2);font-size:13px;text-align:center;padding:22px 0 8px}
       </div>
 
       <div class="field">
-        <div class="lbl"><span data-t="format">Format</span></div>
+        <div class="lbl"><span data-t="format">الصيغة</span></div>
         <select id="fmt">
-          <option value="auto" data-t="fmtAuto">Keep the original format</option>
+          <option value="auto" data-t="fmtAuto">خلي الصيغة الأصلية</option>
           <option value="image/jpeg">JPEG</option>
           <option value="image/png">PNG</option>
           <option value="image/webp">WebP</option>
@@ -292,74 +302,84 @@ footer{color:var(--ink2);font-size:13px;text-align:center;padding:22px 0 8px}
       </div>
 
       <div class="field">
-        <div class="lbl"><span data-t="denoise">Denoise</span><output id="oDenoise">15%</output></div>
-        <input type="range" id="sDenoise" min="0" max="100" step="1" data-t-aria="denoise">
+        <div class="lbl"><span data-t="denoise">تنقية التشويش</span><output id="oDenoise">15%</output></div>
+        <input type="range" id="sDenoise" min="0" max="100" step="1" data-t-aria="denoise" aria-label="تنقية التشويش">
       </div>
 
       <div class="field">
-        <div class="lbl"><span data-t="sharpen">Sharpen</span><output id="oSharpen">55%</output></div>
-        <input type="range" id="sSharpen" min="0" max="100" step="1" data-t-aria="sharpen">
+        <div class="lbl"><span data-t="sharpen">الحدّة</span><output id="oSharpen">55%</output></div>
+        <input type="range" id="sSharpen" min="0" max="100" step="1" data-t-aria="sharpen" aria-label="الحدّة">
       </div>
 
       <div class="field full">
         <div class="switch">
-          <label class="lbl" for="faceOn"><span data-t="faceSafe">Face-safe smoothing</span></label>
-          <input type="checkbox" id="faceOn" data-t-aria="faceSafe" checked>
+          <label class="lbl" for="faceOn"><span data-t="faceSafe">تنعيم آمن للوجوه</span></label>
+          <input type="checkbox" id="faceOn" data-t-aria="faceSafe" checked aria-label="تنعيم آمن للوجوه">
         </div>
-        <input type="range" id="sFace" min="0" max="100" step="1" data-t-aria="faceSafe">
+        <input type="range" id="sFace" min="0" max="100" step="1" data-t-aria="faceSafe" aria-label="تنعيم آمن للوجوه">
       </div>
 
       <div class="field">
-        <div class="lbl"><span data-t="brightness">Brightness</span><output id="oBright">0</output></div>
-        <input type="range" id="sBright" min="-50" max="50" step="1" data-t-aria="brightness">
+        <div class="lbl"><span data-t="brightness">الإضاءة</span><output id="oBright">0</output></div>
+        <input type="range" id="sBright" min="-50" max="50" step="1" data-t-aria="brightness" aria-label="الإضاءة">
       </div>
 
       <div class="field">
-        <div class="lbl"><span data-t="contrast">Contrast</span><output id="oContrast">0</output></div>
-        <input type="range" id="sContrast" min="-50" max="50" step="1" data-t-aria="contrast">
+        <div class="lbl"><span data-t="contrast">التباين</span><output id="oContrast">0</output></div>
+        <input type="range" id="sContrast" min="-50" max="50" step="1" data-t-aria="contrast" aria-label="التباين">
       </div>
 
       <div class="field full">
-        <div class="lbl"><span data-t="quality">File quality</span><output id="oQuality">90%</output></div>
-        <input type="range" id="sQuality" min="40" max="100" step="1" data-t-aria="quality">
+        <div class="lbl"><span data-t="quality">جودة الملف</span><output id="oQuality">90%</output></div>
+        <input type="range" id="sQuality" min="40" max="100" step="1" data-t-aria="quality" aria-label="جودة الملف">
       </div>
     </div>
 
     <div class="actions">
-      <button class="btn primary" id="btnProcess" type="button" data-t="process">Enlarge this photo</button>
-      <button class="btn" id="btnDownload" type="button" disabled data-t="download">Download</button>
-      <button class="btn" id="btnShare" type="button" hidden data-t="share">Share</button>
+      <button class="btn primary" id="btnProcess" type="button" data-t="process">كبّر هاد الصورة</button>
+      <button class="btn" id="btnDownload" type="button" disabled data-t="download">تحميل</button>
+      <button class="btn" id="btnShare" type="button" hidden data-t="share">شارك</button>
     </div>
     <p class="outinfo" id="outInfo" aria-live="polite"></p>
-    <p class="note" id="exifNote" data-t="exifNote"></p>
+    <p class="note" id="exifNote" data-t="exifNote">الملفات المحفوظة ما فيهاش EXIF ولا معلومات GPS: المتصفح ما كيقدرش ينقلها. بلاصتك ما كتدخلش للصورة.</p>
   </section>
 
   <section class="card" id="batchCard" hidden>
     <div class="batchhead">
-      <h2 data-t="batchTitle">Your photos</h2>
+      <h2 data-t="batchTitle">الصور ديالك</h2>
       <div class="btns">
-        <button class="btn" id="btnAll" type="button" data-t="processAll">Enlarge all</button>
-        <button class="btn" id="btnZip" type="button" data-t="downloadAll">Download all</button>
+        <button class="btn" id="btnAll" type="button" data-t="processAll">كبّر كلشي</button>
+        <button class="btn" id="btnZip" type="button" data-t="downloadAll">حمّل كلشي</button>
       </div>
     </div>
     <ul id="batchList"></ul>
   </section>
 
   <details class="card">
-    <summary data-t="limitsTitle">What this app can and cannot do</summary>
+    <summary data-t="limitsTitle">شنو كيقدر هاد التطبيق و شنو ما كيقدرش</summary>
     <ul class="limits" id="limitsList"></ul>
   </details>
 
   <footer>
-    <p data-t="footer">Runs on your device. Made to be free for good.</p>
+    <p data-t="footer">كيخدم فجهازك. مصنوع باش يبقى مجاني.</p>
   </footer>
 </div>
 
 <noscript><div class="wrap"><p class="noscript">Waddih enlarges photos inside this page, so it needs JavaScript. Please turn it on and reload.<br>
 وضّح كيكبّر الصور داخل الصفحة، داكشي علاش محتاج JavaScript. شغّلو و عاود حمّل الصفحة.<br>
 Waddih agrandit les photos dans la page : il a besoin de JavaScript. Activez-le et rechargez.</p></div></noscript>
+<div class="langpick" id="langPick" role="dialog" aria-modal="true" aria-label="اللغة · Langue" hidden>
+  <div class="langpick-card">
+    <p class="langpick-q">اللغة · Langue</p>
+    <button class="btn primary big" type="button" data-lang-pick="ar" lang="ar">العربية</button>
+    <button class="btn big" type="button" data-lang-pick="fr" lang="fr">Français</button>
+  </div>
+</div>
+<script>
+try{if(!localStorage.getItem('waddih.lang')){document.getElementById('langPick').hidden=false;var w=document.querySelector('.wrap');if(w)w.inert=true;}}catch(e){document.getElementById('langPick').hidden=false;}
+</script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=20261227b"></script>
 </body>
 </html>

@@ -2,8 +2,8 @@
    Code (the page, the scripts, the manifest) is fetched from the network first, so a
    deployed fix reaches a returning visitor on their next load; the cache answers only
    when the network fails. Images answer from the cache at once and refresh behind. */
-var C = 'waddih-v5';
-var CORE = ['./', './index.html', './app.js', './demo.js', './manifest.webmanifest', './icon.svg', './og.jpg'];
+var C = 'waddih-v6';
+var CORE = ['./', './index.html', './app.js', './demo.js', './manifest.webmanifest', './manifest-fr.webmanifest', './icon.svg', './og.jpg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
