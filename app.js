@@ -37,6 +37,7 @@
       outReady: 'Ready: {dims}, {size}.',
       outCap: 'Capped at {scale}× to stay inside this device’s {max} MP limit.',
       outWorking: 'Working on it…',
+      outProgress: 'Working on a large photo… {pct}%',
       tDone: 'Done.', tNoItems: 'Choose a photo first.', tZip: 'Zipped {n} photos.',
       tBig: 'That photo is too large to open here.', tOne: 'Add at least two photos to use this.',
       tFailed: 'That file could not be opened.', tSaved: 'Saved to your downloads.',
@@ -88,6 +89,7 @@
       outReady: 'Prêt : {dims}, {size}.',
       outCap: 'Plafonné à {scale}× pour rester sous la limite de {max} MP de cet appareil.',
       outWorking: 'Traitement en cours…',
+      outProgress: 'Traitement d’une grande photo… {pct} %',
       tDone: 'Terminé.', tNoItems: 'Choisissez d’abord une photo.', tZip: '{n} photos dans le zip.',
       tBig: 'Cette photo est trop grande pour être ouverte ici.', tOne: 'Ajoutez au moins deux photos pour utiliser ceci.',
       tFailed: 'Ce fichier n’a pas pu être ouvert.', tSaved: 'Enregistré dans vos téléchargements.',
@@ -121,17 +123,17 @@
       denoise: 'تنقية التشويش', sharpen: 'الحدّة', faceSafe: 'تنعيم آمن للوجوه',
       brightness: 'الإضاءة', contrast: 'التباين', quality: 'جودة الملف',
       process: 'كبّر هاد الصورة', download: 'تحميل',
-      exifNote: 'الملفات المحفوظة ما فيهاش EXIF ولا معلومات GPS: المتصفح ما كيقدرش ينقلها. بلاصتك كتبقى برا الصورة.',
+      exifNote: 'الملفات المحفوظة ما فيهاش EXIF ولا معلومات GPS: المتصفح ما كيقدرش ينقلها. بلاصتك ما كتدخلش للصورة.',
       batchTitle: 'الصور ديالك', processAll: 'كبّر كلشي', downloadAll: 'حمّل كلشي',
       limitsTitle: 'شنو كيقدر هاد التطبيق و شنو ما كيقدرش',
       footer: 'كيخدم فجهازك. مصنوع باش يبقى مجاني.',
       modeHintFaithful: 'الوضع الأمين كيكبّر بالضبط اللي سجّلو التصوير: ما كاين لا إعادة رسم لا اختراع. الحدّة كتبدا من الصفر؛ زيدها إلا بغيتي حدود أقوى.',
       modeHintCreative: 'الوضع الإبداعي كيزيد الملمس و التباين الدقيق. كيبان أغنى، و ممكن يختلف على الأصل. ما تستعملوش فوثائق ولا نص ولا صور الهوية.',
-      l1: 'الأمانة كتعني الأمانة: التطبيق كيكبّر اللي سجّلته الصورة و كينقّي الحدود الحقيقية. ما كيخترعش وجوه ولا حروف ولا شعارات، و ما كيقدرش يرجع تفصيل ما سجّلوش التصوير.',
-      l2: 'الوجه المشوّش كيبقى وجه ناعم، غير كبير و نقي أكثر. تكبير ×4 لصورة صغيرة ماشي بحال صورة مصوّرة بهاد الحجم.',
-      l3: 'الوضع الإبداعي كيعاود يبني الملمس، داكشي علاش ممكن يبدّل التفاصيل الدقيقة. خليه بعيد على الوثائق و النص و بطائق الهوية و الملصقات.',
-      l4: 'ما كاين حتى موديل ذكاء اصطناعي كيتحمّل: الخدمة هي مرشّح إعادة تشكيل دقيق مع تنقية الحدود، كتخدم على شريحة الرسم ديالك. داكشي علاش سريع، مجاني و خاص.',
-      l5: 'هاد الجهاز كيقدر يوصل ل {max} ميغابيكسل فالنتيجة. الطلبات الكبرى كتحدّد، و التطبيق كيقول ليك شنو استعمل.',
+      l1: 'الأمانة فهاد التطبيق: كيكبّر اللي سجّلته الصورة و كيوضّح الحواف الحقيقية. ما كيخترعش وجوه ولا حروف ولا شعارات، و ما كيقدرش يرجع تفصيل ما سجّلوش التصوير.',
+      l2: 'الصورة المشوّشة كتبقى ناعمة، غير كبيرة و نقيّة أكثر. تكبير ×4 لصورة صغيرة ماشي بحال صورة مصوّرة بهاد الحجم.',
+      l3: 'الوضع الإبداعي كيعاود يبني الملمس، داكشي علاش ممكن يبدّل التفاصيل الدقيقة. ما تستعملوش مع الوثائق و النص و بطائق الهوية و الملصقات.',
+      l4: 'ما كاين حتى موديل ذكاء اصطناعي كيتحمّل: الخدمة هي تكبير دقيق كيوقع داخل الجهاز، كيشتغل على شريحة الرسم ديالك. داكشي علاش سريع، مجاني و خاص.',
+      l5: 'هاد الجهاز كيقدر يوصل ل {max} ميغابيكسل فالنتيجة. الصور الكبيرة كتحدّد، و التطبيق كيقول ليك شنو استعمل.',
       l6: 'كلشي كيوقع داخل الصفحة. من بعد أول تحميل، التطبيق ما محتاجش أنترنت، و حتى صورة ما كتخرج من هاد الجهاز.',
       metaIn: 'الأصل', metaOut: 'النتيجة', metaFile: 'الملف', metaTime: 'الوقت',
       stPending: 'كيتسنا', stWorking: 'كيخدم…',
@@ -139,6 +141,7 @@
       outReady: 'واجد: {dims}، {size}.',
       outCap: 'تحدّد فـ {scale}× باش يبقى داخل حد {max} ميغابيكسل ديال هاد الجهاز.',
       outWorking: 'كيخدم عليه…',
+      outProgress: 'كيخدم على صورة كبيرة… {pct}%',
       tDone: 'سالا.', tNoItems: 'ختار صورة قبل.', tZip: '{n} صور فملف zip.',
       tBig: 'هاد الصورة كبيرة بزاف باش تتفتح هنا.', tOne: 'زيد على الأقل جوج صور باش تستعمل هادشي.',
       tFailed: 'ما قدرناش نفتحو هاد الملف.', tSaved: 'تحفظ فالتنزيلات ديالك.',
@@ -153,7 +156,7 @@
       tAlready4k: 'هاد الصورة راه فيها 4K ولا أكثر، كتبقى بحجمها.',
       tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.',
       tDemoFail: 'ما قدرناش نحمّلو الصورة النموذج. تحقّق من الأنترنت و عاود جرّب.',
-      outKept: 'تحفظ بحال هي: {dims}، {size}. الصورة راه فيها 4K ولا أكثر، داكشي علاش ما كاين لا إعادة ترميز لا خسارة.',
+      outKept: 'تحفظات بحال هي: {dims}، {size}. الصورة راه فيها 4K ولا أكثر، داكشي علاش ما كاين لا إعادة ترميز لا خسارة.',
       tEmpty: 'النتيجة رجعات خاوية فهاد الجهاز، داكشي علاش ما تحفظاتش. جرّب ×2 ولا صورة صغيرة.',
       outRefused: 'الحجم الكامل ما قدرش يترندر فهاد الجهاز، داكشي علاش الصورة دارت فـ {scale}×.',
       langLabel: 'اللغة'
@@ -214,7 +217,8 @@
   /* ---------------- WebGL pipeline ---------------- */
   var GL = (function () {
     var cv = null, gl = null, p1 = null, p2 = null, buf = null, texSrc = null, texTmp = null, fbo = null, ok = false;
-    var lastAvg = 0;
+    var lastAvg = 0, byteSum = 0, byteN = 0, curOw = 0, curOh = 0;
+    var flat = null, fctx = null, raw = null, rowLen = 0, tmpRow = null;
     var VSS = ['#version 300 es', 'in vec2 aPos; out vec2 vUv;',
       'void main(){ vUv = vec2(aPos.x*0.5+0.5, 0.5 - aPos.y*0.5); gl_Position = vec4(aPos,0.0,1.0); }'].join('\n');
     /* The pre-pass draws into a texture, where v=0 is the bottom row; mirror it there so the
@@ -365,11 +369,13 @@
         return (v && v[0] ? Math.min(v[0], v[1]) : 4096);
       },
       lastAvg: function () { return lastAvg; },
-      run: function (bmp, sw, shh, ow, oh) {
-        if (!init()) return null;
-        lastAvg = 0;
+      /* The output is drawn in horizontal bands, one task turn each, so the page keeps
+         painting between them and a long pass can show how far it has got. */
+      beginRun: function (bmp, sw, shh, ow, oh) {
+        if (!init()) return false;
+        lastAvg = 0; byteSum = 0; byteN = 0; curOw = ow; curOh = oh;
         var maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
-        if (sw > maxTex || shh > maxTex || ow > maxTex || oh > maxTex) return null;
+        if (sw > maxTex || shh > maxTex || ow > maxTex || oh > maxTex) return false;
         bindTex(texSrc, bmp);
         var srcTex = texSrc, sW = sw, sH = shh;
         var needPre = (S.denoise > 0.5) || (S.faceOn && S.faceAmt > 0);
@@ -401,35 +407,33 @@
         gl.uniform1f(p2.u.uContrast, 1 + S.contrast / 100);
         gl.uniform1f(p2.u.uCreative, S.mode === 'creative' ? 1 : 0);
         gl.uniform1f(p2.u.uOne, clamp(1 - (ow / sW - 1), 0, 1));
-        draw(p2);
-        /* Read the frame back and flip it: a canvas that is not on screen cannot be
-           copied reliably with drawImage, and readPixels is exact in every browser. */
-        var flat = document.createElement('canvas');
+        gl.enable(gl.SCISSOR_TEST);
+        flat = document.createElement('canvas');
         flat.width = ow; flat.height = oh;
-        var fctx = flat.getContext('2d');
-        /* Read the frame back in horizontal bands: one band of RGBA is a few megabytes,
-           so a 4K photo no longer needs a single 60 MB buffer that a phone may refuse. */
-        var band = Math.max(1, Math.min(oh, Math.floor(3.2e6 / ow)));
-        var byteSum = 0, byteN = 0;
-        var raw = new Uint8Array(ow * band * 4);
-        var rowLen = ow * 4, tmpRow = new Uint8Array(rowLen);
-        for (var y0 = 0; y0 < oh; y0 += band) {
-          var hh = Math.min(band, oh - y0);
-          gl.readPixels(0, y0, ow, hh, gl.RGBA, gl.UNSIGNED_BYTE, raw);
-          for (var sc = 0; sc < raw.length; sc += 16) { byteSum += raw[sc]; byteN++; }
-          for (var y = 0; y < (hh >> 1); y++) {
-            var top = y * rowLen, bot = (hh - 1 - y) * rowLen;
-            tmpRow.set(raw.subarray(top, top + rowLen));
-            raw.set(raw.subarray(bot, bot + rowLen), top);
-            raw.set(tmpRow, bot);
-          }
-          fctx.putImageData(new ImageData(new Uint8ClampedArray(raw.buffer, 0, ow * hh * 4), ow, hh), 0, oh - y0 - hh);
+        fctx = flat.getContext('2d');
+        raw = new Uint8Array(ow * Math.max(1, Math.min(oh, Math.floor(3.2e6 / ow))) * 4);
+        rowLen = ow * 4; tmpRow = new Uint8Array(rowLen);
+        return true;
+      },
+      runBand: function (y0, hh) {
+        gl.scissor(0, y0, curOw, hh);
+        draw(p2);
+        gl.readPixels(0, y0, curOw, hh, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+        for (var y = 0; y < (hh >> 1); y++) {
+          var top = y * rowLen, bot = (hh - 1 - y) * rowLen;
+          tmpRow.set(raw.subarray(top, top + rowLen));
+          raw.set(raw.subarray(bot, bot + rowLen), top);
+          raw.set(tmpRow, bot);
         }
-        /* A refused framebuffer comes back as a frame of zeros without any error, so the
-           bytes are checked: an empty frame from a photo that is not empty is a failure,
-           not a result. */
+        fctx.putImageData(new ImageData(new Uint8ClampedArray(raw.buffer, 0, curOw * hh * 4), curOw, hh), 0, curOh - y0 - hh);
+        for (var sc = 0; sc < curOw * hh * 4; sc += 16) { byteSum += raw[sc]; byteN++; }
+        return y0 + hh;
+      },
+      endRun: function () {
+        gl.disable(gl.SCISSOR_TEST);
         lastAvg = byteN ? byteSum / byteN : 0;
-        return flat;
+        var out = flat; flat = null; fctx = null; raw = null;
+        return out;
       }
     };
   })();
@@ -893,16 +897,37 @@
           if (it.rot) {
             try { bmp = rotateSrc(bmp0, it.w, it.h, it.rot); sw = bmp.width; sh = bmp.height; } catch (e0) { bmp = bmp0; }
           }
-          var t0 = performance.now(), canvas = null;
-          try { if (HAS_GL) canvas = GL.run(bmp, sw, sh, plan.w, plan.h); } catch (e) { canvas = null; }
-          if (canvas === false) { canvas = null; retry(); return; }
-          if (canvas && HAS_GL && GL.lastAvg() < 1 && it.luma > 5) {
-            it.refused = true;
-            GL_MAX_PX = Math.min(GL_MAX_PX, 0.55 * plan.w * plan.h);
-            canvas = null; retry(); return;
+          var t0 = performance.now();
+          var glOk = false;
+          if (HAS_GL) { try { glOk = GL.beginRun(bmp, sw, sh, plan.w, plan.h); } catch (e) { glOk = false; } }
+          if (glOk) {
+            var by = 0, bandH = Math.max(1, Math.min(plan.h, Math.floor(3.2e6 / plan.w)));
+            var bandLoop = function () {
+              if (by < plan.h) {
+                var bh = Math.min(bandH, plan.h - by);
+                try { GL.runBand(by, bh); } catch (e) { finish(null); return; }
+                by += bh;
+                if (items[cur] === it) {
+                  $('#outInfo').textContent = t('outProgress', { pct: String(Math.round(100 * by / plan.h)) });
+                }
+                setTimeout(bandLoop, 0);
+                return;
+              }
+              finish(GL.endRun());
+            };
+            setTimeout(bandLoop, 0);
+          } else {
+            finish(null);
           }
-          if (!canvas) { try { canvas = upscale2D(bmp, sw, sh, plan.w, plan.h); } catch (e2) { canvas = null; } }
-          if (!canvas) { retry(); return; }
+          function finish(canvas) {
+            if (canvas === false) { retry(); return; }
+            if (canvas && HAS_GL && GL.lastAvg() < 1 && it.luma > 5) {
+              it.refused = true;
+              GL_MAX_PX = Math.min(GL_MAX_PX, 0.55 * plan.w * plan.h);
+              retry(); return;
+            }
+            if (!canvas) { try { canvas = upscale2D(bmp, sw, sh, plan.w, plan.h); } catch (e2) { canvas = null; } }
+            if (!canvas) { retry(); return; }
           it.outW = plan.w; it.outH = plan.h;
           var outMime = mimeFor(it), enc = canvas;
           if (outMime === 'image/jpeg' && it.hasAlpha) {
@@ -939,6 +964,7 @@
             $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
             res();
           });
+          }
           }).catch(function () { retry(); });
         }, 30);
       }
