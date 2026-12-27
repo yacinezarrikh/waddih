@@ -2,7 +2,7 @@
    Code (the page, the scripts, the manifest) is fetched from the network first, so a
    deployed fix reaches a returning visitor on their next load; the cache answers only
    when the network fails. Images answer from the cache at once and refresh behind. */
-var C = 'waddih-v7';
+var C = 'waddih-v8';
 var CORE = ['./', './index.html', './app.js', './demo.js', './manifest.webmanifest', './manifest-fr.webmanifest', './icon.svg', './og.jpg'];
 
 self.addEventListener('install', function (e) {
@@ -17,7 +17,10 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== C; }).map(function (k) { return caches.delete(k); }));
+    /* only this app's own caches: another project of the same user lives on the same
+       origin, and its offline cache is not ours to delete */
+    return Promise.all(ks.filter(function (k) { return k.indexOf('waddih-') === 0 && k !== C; })
+      .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
