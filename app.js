@@ -51,6 +51,7 @@
       tAlready4k: 'This photo is already 4K or wider, so it keeps its own size.',
       tFailSave: 'This device could not save the enlarged photo. Try 2× or a smaller photo.',
       tDemoFail: 'The example photo could not be loaded. Check your connection and try again.',
+      outKept: 'Saved exactly as it is: {dims}, {size}. The photo is already 4K or wider, so nothing is re-encoded and nothing is lost.',
       langLabel: 'Language'
     },
     fr: {
@@ -99,6 +100,7 @@
       tAlready4k: 'Cette photo fait déjà 4K ou plus : elle garde sa propre taille.',
       tFailSave: 'Cet appareil n’a pas pu enregistrer la photo agrandie. Essayez 2× ou une photo plus petite.',
       tDemoFail: 'La photo d’exemple n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
+      outKept: 'Enregistrée telle quelle : {dims}, {size}. La photo fait déjà 4K ou plus : rien n’est réencodé, rien n’est perdu.',
       langLabel: 'Langue'
     },
     ar: {
@@ -147,6 +149,7 @@
       tAlready4k: 'هاد الصورة راه فيها 4K ولا أكثر، كتبقى بحجمها.',
       tFailSave: 'هاد الجهاز ما قدرش يحفظ الصورة المكبّرة. جرّب ×2 ولا صورة صغيرة.',
       tDemoFail: 'ما قدرناش نحمّلو الصورة النموذج. تحقّق من الأنترنت و عاود جرّب.',
+      outKept: 'تحفظ بحال هي: {dims}، {size}. الصورة راه فيها 4K ولا أكثر، داكشي علاش ما كاين لا إعادة ترميز لا خسارة.',
       langLabel: 'اللغة'
     }
   };
@@ -398,11 +401,13 @@
         /* Read the frame back in horizontal bands: one band of RGBA is a few megabytes,
            so a 4K photo no longer needs a single 60 MB buffer that a phone may refuse. */
         var band = Math.max(1, Math.min(oh, Math.floor(3.2e6 / ow)));
+        var byteSum = 0;
         var raw = new Uint8Array(ow * band * 4);
         var rowLen = ow * 4, tmpRow = new Uint8Array(rowLen);
         for (var y0 = 0; y0 < oh; y0 += band) {
           var hh = Math.min(band, oh - y0);
           gl.readPixels(0, y0, ow, hh, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+          for (var sc = 0; sc < raw.length; sc++) byteSum += raw[sc];
           for (var y = 0; y < (hh >> 1); y++) {
             var top = y * rowLen, bot = (hh - 1 - y) * rowLen;
             tmpRow.set(raw.subarray(top, top + rowLen));
@@ -411,11 +416,30 @@
           }
           fctx.putImageData(new ImageData(new Uint8ClampedArray(raw.buffer, 0, ow * hh * 4), ow, hh), 0, oh - y0 - hh);
         }
+        /* A refused framebuffer comes back as a frame of zeros without any error, so the
+           bytes are checked: an empty frame from a photo that is not empty is a failure,
+           not a result. */
+        var outAvg = byteSum / (ow * oh * 4);
+        var srcSum = sampleSum(bmp, 16, 16);
+        var srcAvg = srcSum > 0 ? srcSum / (16 * 16 * 4) : -1;
+        if (srcAvg > 2 && outAvg < srcAvg * 0.25) {
+          GL_MAX_PX = Math.min(GL_MAX_PX, 0.55 * ow * oh);
+          return false;
+        }
         return flat;
       }
     };
   })();
 
+  function sampleSum(src, w, h) {
+    try {
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h);
+      var d = x.getImageData(0, 0, w, h).data, sum = 0;
+      for (var i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2] + d[i + 3];
+      return sum;
+    } catch (e) { return -1; }
+  }
   /* ---------------- fallback (no WebGL2) ---------------- */
   function upscale2D(bmp, sw, shh, ow, oh) {
     var cur2 = document.createElement('canvas'); cur2.width = sw; cur2.height = shh;
@@ -510,6 +534,10 @@
     b.textContent = canShareFiles ? t('share') : t('copy');
   }
 
+  /* Some GPUs accept a texture and then hand back an empty frame. When that happens
+     the output size is remembered here and the next attempt starts smaller. */
+  var GL_MAX_PX = Infinity;
+  function pixelBudget() { return Math.min(MAX_MP * 1e6, GL_MAX_PX); }
   var K4 = 3840;
   function wantScale(it) {
     if (S.target === '4k') {
@@ -523,7 +551,7 @@
     var mp = (it.w * it.h) / 1e6;
     var fb = fallback || 1;
     var want = wantScale(it) * fb;
-    var byArea = mp > 0 ? Math.sqrt(MAX_MP / mp) : 4;
+    var byArea = mp > 0 ? Math.sqrt(pixelBudget() / (mp * 1e6)) : 4;
     var byDim = Math.min(maxDim / it.w, maxDim / it.h);
     var lim = Math.max(1, Math.min(byArea, byDim));
     var eff = Math.min(want, lim);
@@ -643,7 +671,8 @@
     var ax = a.getContext('2d');
     ax.clearRect(0, 0, aw, ah);
     ax.imageSmoothingEnabled = true; ax.imageSmoothingQuality = 'high';
-    if (it.outCanvas) ax.drawImage(it.outCanvas, 0, 0, aw, ah);
+    var afterSrc = (fit && it.previewBmp) ? it.previewBmp : it.outCanvas;
+    if (afterSrc) ax.drawImage(afterSrc, 0, 0, aw, ah);
     var b = $('#cvBefore');
     var bw = fit ? aw : Math.max(1, it.w);
     var bh = fit ? ah : Math.max(1, it.h);
@@ -653,7 +682,25 @@
     bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high';
     if (it.bmp) bx.drawImage(it.bmp, 0, 0, bw, bh);
   }
-  function dropOutCanvas(it) { if (it && it.outCanvas) { it.outCanvas.width = 1; it.outCanvas.height = 1; it.outCanvas = null; } }
+  function dropOutCanvas(it) {
+    if (it && it.outCanvas) { it.outCanvas.width = 1; it.outCanvas.height = 1; it.outCanvas = null; }
+    if (it && it.previewBmp) { try { if (it.previewBmp.close) it.previewBmp.close(); } catch (e) {} it.previewBmp = null; }
+  }
+  /* A 48 MP canvas cannot be drawn down to a phone-sized preview on every browser, and it
+     costs a lot of memory to try. Above 4096 px the preview is made from a reduced copy. */
+  function ensurePreview(it) {
+    if (!it || !it.blob) return Promise.resolve(null);
+    var long = Math.max(it.outW, it.outH);
+    if (long <= 4096 || !window.createImageBitmap) return Promise.resolve(null);
+    var k = 2560 / long;
+    return createImageBitmap(it.blob, { resizeWidth: Math.max(1, Math.round(it.outW * k)),
+                                        resizeHeight: Math.max(1, Math.round(it.outH * k)),
+                                        resizeQuality: 'high' })
+      .then(function (bm) {
+        if (it.previewBmp && it.previewBmp.close) { try { it.previewBmp.close(); } catch (e) {} }
+        it.previewBmp = bm; return bm;
+      }).catch(function () { it.previewBmp = null; return null; });
+  }
   function ensureOutCanvas(it) {
     if (it.outCanvas || !it.blob) return Promise.resolve(it.outCanvas);
     return createImageBitmap(it.blob).then(function (bm) {
@@ -678,7 +725,7 @@
     layoutStage(); updateMeta(); renderBatch(); updateOutInfo();
     $('#btnDownload').disabled = !it.blob;
     $('#editCard').hidden = false;
-    Promise.all([ensureBmp(it), ensureOutCanvas(it)]).then(function () { paintPreview(); }).catch(function () {});
+    Promise.all([ensureBmp(it), ensureOutCanvas(it), ensurePreview(it)]).then(function () { paintPreview(); }).catch(function () {});
   }
 
   function layoutStage() {
@@ -751,7 +798,7 @@
         it.effScale = 1; it.capped = false; it.k4 = true; it.already = true; it.time = 0;
         if (items[cur] === it) {
           dropOutCanvas(it);
-          Promise.all([ensureBmp(it), ensureOutCanvas(it)]).then(function () { paintPreview(); }).catch(function () {});
+          Promise.all([ensureBmp(it), ensureOutCanvas(it), ensurePreview(it)]).then(function () { paintPreview(); }).catch(function () {});
         }
         renderBatch(); updateMeta(); updateOutInfo();
         $('#btnDownload').disabled = !(items[cur] && items[cur].blob);
@@ -775,6 +822,7 @@
           ensureBmp(it).then(function (bmp) {
           var t0 = performance.now(), canvas = null;
           try { if (HAS_GL) canvas = GL.run(bmp, it.w, it.h, plan.w, plan.h); } catch (e) { canvas = null; }
+          if (canvas === false) { canvas = null; retry(); return; }
           if (!canvas) { try { canvas = upscale2D(bmp, it.w, it.h, plan.w, plan.h); } catch (e2) { canvas = null; } }
           if (!canvas) { retry(); return; }
           it.outW = plan.w; it.outH = plan.h;
@@ -792,6 +840,7 @@
             if (items[cur] === it) {
               it.outCanvas = canvas;
               layoutStage();
+              ensurePreview(it).then(function () { if (items[cur] === it) paintPreview(); });
             } else { it.outCanvas = null; }
             if (items[cur] !== it) releaseBmp(it);
             renderBatch(); updateMeta(); updateOutInfo();
@@ -823,11 +872,15 @@
     var p = it.blob
       ? { w: it.outW, h: it.outH, scale: it.effScale || S.scale, capped: it.capped, k4: it.k4, already: it.already }
       : planOut(it);
-    var txt = it.blob
-      ? t('outReady', { dims: ltr(num(p.w) + '×' + num(p.h)), size: ltr(fmtBytes(it.blob.size)) })
-      : ltr(num(p.w) + '×' + num(p.h)) + ' · ' + ltr((p.w * p.h / 1e6).toFixed(1) + ' MP');
+    var kept = p.already && it.blob && nothingToApply(it);
+    var txt = kept
+      ? t('outKept', { dims: ltr(num(p.w) + '×' + num(p.h)), size: ltr(fmtBytes(it.blob.size)) })
+      : it.blob
+        ? t('outReady', { dims: ltr(num(p.w) + '×' + num(p.h)), size: ltr(fmtBytes(it.blob.size)) })
+        : ltr(num(p.w) + '×' + num(p.h)) + ' · ' + ltr((p.w * p.h / 1e6).toFixed(1) + ' MP');
+    if (kept) { e.textContent = txt; syncShare(); return; }
     if (!p.already) txt += ' · ' + ltr('×' + fmtFactor(p.scale));
-    if (p.capped) txt += ' — ' + t('outCap', { scale: ltr(fmtFactor(p.scale)), max: String(MAX_MP) });
+    if (p.capped) txt += ' — ' + t('outCap', { scale: ltr(fmtFactor(p.scale)), max: String(Math.round(pixelBudget() / 1e6)) });
     else if (p.already) txt = txt.replace(/\.$/, '') + '. ' + t('tAlready4k');
     else if (p.scale > 4.2) txt += ' — ' + t('hintBig', { f: ltr(fmtFactor(p.scale)) });
     e.textContent = txt;
