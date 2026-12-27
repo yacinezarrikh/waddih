@@ -793,9 +793,16 @@
   function fitWidth() {
     var it = items[cur]; if (!it) return { w: 320, box: 320 };
     var outW = it.outW || Math.round(it.w * S.scale), outH = it.outH || Math.round(it.h * S.scale);
-    /* the card's own inner width, so constraining the frame cannot feed back into it */
+    /* the card's own inner width, so constraining the frame cannot feed back into it;
+       then the compare frame's padding, so a fitted photo is never cropped by its border */
     var cardEl = $('#editCard');
     var boxW = Math.max(240, (cardEl ? cardEl.clientWidth : 0) - 32) || 320;
+    var frame = $('#stage') && $('#stage').closest('.cmp');
+    if (frame) {
+      var fs = getComputedStyle(frame);
+      var inner = frame.clientWidth - (parseFloat(fs.paddingLeft) || 0) - (parseFloat(fs.paddingRight) || 0);
+      if (inner > 120) boxW = Math.min(boxW, Math.round(inner));
+    }
     var w = boxW;
     var maxH = Math.max(220, Math.round(window.innerHeight * 0.52));
     if (w * outH / outW > maxH) w = Math.round(maxH * outW / outH);
