@@ -1319,12 +1319,32 @@
         document.head.appendChild(sc);
       });
     }
+    /* the example photo is a second file: on a slow connection the button used to look dead
+       for a second or more, so it says it is working and cannot be pressed twice */
     $('#btnDemo').onclick = function () {
+      var btn = this;
+      if (btn.disabled) return;
+      var n0 = items.length;
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = '…';
       loadDemo()
         .then(function (d) { return fetch(d); })
         .then(function (r) { if (!r.ok) throw new Error('demo'); return r.blob(); })
         .then(function (b) { return addBlobs([new File([b], 'example-marrakech.jpg', { type: 'image/jpeg' })]); })
-        .catch(function () { toast(t('tDemoFail')); });
+        .catch(function () { toast(t('tDemoFail')); })
+        .then(function () {
+          /* the photo is decoded after it is queued, so stay busy until it is really there */
+          var t0 = Date.now();
+          return new Promise(function (res) {
+            (function tick() {
+              if (items.length > n0 || Date.now() - t0 > 12000) return res();
+              setTimeout(tick, 120);
+            })();
+          });
+        })
+        .then(function () {
+          btn.disabled = false; btn.removeAttribute('aria-busy');
+          btn.textContent = t(btn.dataset.t || 'demo');
+        });
     };
     $('#segMode').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
